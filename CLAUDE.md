@@ -11,8 +11,9 @@ autoregolata dal diario. Una pagina HTML statica pubblicata su GitHub Pages da u
   `main`. **Un push su `main` pubblica**: si fa solo quando Valerio lo chiede.
 
 ## Architettura in breve
-- Quattro viste disegnate dal JavaScript (Oggi, Settimana, Progressi, Guida), con la barra in
-  basso. All'apertura si vede sempre **Oggi**: la seduta del giorno già aperta.
+- Tre viste principali nella barra in basso (Oggi, Settimana, Progressi) + pulsante circolare
+  in alto a destra per **Guida** (organizzata in Strumenti → Il metodo → Approfondimento).
+  All'apertura si vede sempre **Oggi**: la seduta del giorno già aperta.
 - Giorni fissi (`PLAN`): Lun qualità (`q`), Mar Forza A (spinta, gambe e core), Mer Forza C
   (tirata pesante da fresco e spalle), Gio corsa base (`l`), Ven riposo, Sab Forza B (parte
   alta completa + 2ª seduta di trazioni a 72 h), Dom riposo. `SESS` descrive le sedute in
@@ -30,13 +31,17 @@ autoregolata dal diario. Una pagina HTML statica pubblicata su GitHub Pages da u
   (RPE ≤ 7 al passo → sale; RPE 8–9 → conferma; 2 sedute fallite/RPE 10 → scende leggermente),
   con Test 5 km opzionale/suggerito. Giovedì 50–60 min (tetto 60 min + cap +10% km sui 30
   giorni), alternando `Z2 + 4 allunghi` e `Progressivo` (ultimi 15 min Medio `M`).
-- **Progressi:** forza stimata (`series()`, Epley concatenato, `BW` 68 kg, push-up `BWSH` 0,64)
-  + passo ripetute (asse invertito), efficienza aerobica (`velocità ÷ FC`), evoluzione VDOT.
-- **Heat map muscolare (`dayMuscles()`, `weekMuscles()`, `heatmapHTML()`):** sagoma anatomica
-  SVG Fronte + Retro (14 gruppi muscolari, 4 livelli termici in chiaro/scuro) su ogni giornata
-  (calcolata live dalle serie effettive e dal tipo di corsa, si aggiorna con `Giornata no`) e
-  mappa cumulativa settimanale nei giorni di riposo e in Settimana. Interattiva: tocco su un
-  muscolo o pill per il dettaglio di esercizi/giorni.
+- **Progressi:** due viste (`Andamento` | `Storico`). `Andamento` mostra la forza stimata
+  (`series()`, Epley concatenato, `BW` 68 kg, push-up `BWSH` 0,64) + grafici corsa (passo
+  ripetute / storico, efficienza aerobica con fallback su passo medio o durata, evoluzione VDOT).
+  `Storico` (`collectHistory()`) elenca cronologicamente tutte le sedute nel diario, incluse
+  chiavi/ID legacy (`pushup`, `roll`, `gcurl`, `bss`, ecc.) e sedute registrate senza click su
+  «Concludi». `findExLoc()` e `logOf()` cercano tra `A`/`B`/`C` e alias legacy anche quando si
+  aprono settimane passate da Settimana.
+- **Heat map muscolare (`dayMuscles()`, `heatmapHTML()`):** sagoma anatomica SVG Fronte + Retro
+  (14 gruppi muscolari, 4 livelli termici chiaro/scuro) sulle singole giornate di allenamento
+  (aperta prima di iniziare, si richiude automaticamente appena si spunta una serie; si aggiorna
+  live con `−1 serie`). Interattiva al tocco su muscolo o etichetta.
 - **Diario:** `localStorage` del browser (chiave `scheda-fc-2026`), esporta/importa JSON (mai
   nel repo). Settimane dal 2 novembre 2026. Gli id degli esercizi e le chiavi storiche
   (`w1.A.gsq.1.r`, `.kg`, `.lv`, `.rir`, `.dl`, `t5k1`, `w3.q.n`, `.reps`, `.test`, `.t5k`,

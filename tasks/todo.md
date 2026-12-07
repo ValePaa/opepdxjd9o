@@ -11,6 +11,9 @@ Obiettivo: audit completo, riorganizzazione sedute (più trazioni da fresco, zer
 - [x] Push su `main` per pubblicare su GitHub Pages
 - [x] Heat map muscolare anatomica interattiva (Fronte + Retro, 14 gruppi, 4 livelli termici chiaro/scuro, dettaglio al tocco) su ogni giornata e vista settimanale
 - [x] Push su `main` per pubblicare la heat map
+- [x] Fix storico dati e progressi: lookup cross-sessione + alias legacy (`pushup`, `roll`, `gcurl`) in `exHTML`/`progress`/`logOf`, fallback grafici corsa storici, vista `Storico` completa in Progressi, stato `Registrata` in Settimana
+- [x] Restyling minimal-premium: 3 tab in basso (Guida spostata in alto a destra con struttura Strumenti → Il metodo → Approfondimento), via heat map settimanale, heat map giornaliera che si richiude da sola appena si inizia la seduta, barra strumenti compatta (`Riscaldamento` + `−1 serie`)
+- [x] Push su `main` per pubblicare su GitHub Pages
 
 ## Backlog
 - [ ] Peso del manubrio scarico: se serve, calcolare i dischi esatti da togliere il sabato
