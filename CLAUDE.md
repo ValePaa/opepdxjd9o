@@ -42,11 +42,15 @@ autoregolata dal diario. Una pagina HTML statica pubblicata su GitHub Pages da u
   (14 gruppi muscolari, 4 livelli termici chiaro/scuro) sulle singole giornate di allenamento
   (aperta prima di iniziare, si richiude automaticamente appena si spunta una serie; si aggiorna
   live con `−1 serie`). Interattiva al tocco su muscolo o etichetta.
-- **Diario:** `localStorage` del browser (chiave `scheda-fc-2026`), esporta/importa JSON (mai
-  nel repo). Settimane dal 2 novembre 2026. Gli id degli esercizi e le chiavi storiche
-  (`w1.A.gsq.1.r`, `.kg`, `.lv`, `.rir`, `.dl`, `t5k1`, `w3.q.n`, `.reps`, `.test`, `.t5k`,
-  `w3.l.pres`, `.min`, `.km`, `done.w1.A`, `lastExport`, `vdot`) restano compatibili; nuove
-  chiavi: `wN.q.type`, `.rpe`, `.pace`, `wN.l.mode`, `low.wN.S`, `vdotManual`.
+- **Diario & Sync cloud:** cache locale immediata in `localStorage` (chiave `scheda-fc-2026`,
+  sessione auth in `scheda-fc-auth-2026`, flag `scheda-fc-dirty-2026`) sincronizzata
+  offline-first con il progetto Supabase dedicato `Allenamento` (org `Training`, `eu-central-1`,
+  tabella `public.diary` protetta da RLS `owner_only` e `disable_signup = true`, solo chiave
+  pubblica `sb_publishable_...` nel client, `fetch` nativo senza dipendenze). Esporta/importa
+  JSON resta come backup extra. Settimane dal 2 novembre 2026. Gli id degli esercizi e le chiavi
+  storiche (`w1.A.gsq.1.r`, `.kg`, `.lv`, `.rir`, `.dl`, `t5k1`, `w3.q.n`, `.reps`, `.test`,
+  `.t5k`, `w3.l.pres`, `.min`, `.km`, `done.w1.A`, `lastExport`, `vdot`) restano compatibili;
+  nuove chiavi: `wN.q.type`, `.rpe`, `.pace`, `wN.l.mode`, `low.wN.S`, `vdotManual`, `_ts`.
 
 ## Vincoli specifici
 - Attrezzatura di Valerio: manubri regolabili fino a 25 kg per mano, coppia fissa da 3 kg,
@@ -66,4 +70,6 @@ autoregolata dal diario. Una pagina HTML statica pubblicata su GitHub Pages da u
   blocco fisso 8 settimane alla scheda fissa con progressione dal diario.
 - `docs/decisioni/0003-riorganizzazione-scheda-e-progressione-corsa-forza.md` — prima di
   toccare split, trazioni o motori di progressione forza/corsa, leggi questa decisione.
+- `docs/decisioni/0004-sync-cloud-supabase-offline-first.md` — architettura del mini-database
+  Supabase (org `Training`), RLS e sync offline-first.
 - `docs/archivio.md` — storico delle sessioni chiuse di `tasks/todo.md`.

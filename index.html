@@ -63,10 +63,20 @@ h1{font-size:32px;line-height:1.08;letter-spacing:-.028em;margin:4px 0 0;font-we
 .back{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-size:16px;font-weight:500;margin:0 0 6px -6px;padding:6px}
 .back svg{width:22px;height:22px}
 .navs{display:flex;gap:8px;flex:none;margin-top:2px}
-.rb{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ink)}
+.rb{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ink);position:relative}
 .rb svg{width:19px;height:19px}
 .rb:disabled{opacity:.35}
 .rb.on{background:var(--accentfill);color:var(--accent)}
+.rb .sdot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px var(--card)}
+.rb .sdot.off{background:var(--warn)}
+.rb .sdot.err{background:var(--bad)}
+.sync-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;font-size:13.5px;color:var(--muted)}
+.sync-bar b{color:var(--ink)}
+.sbadge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;padding:4px 10px;border-radius:99px;background:var(--fill);color:var(--muted)}
+.sbadge i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.sbadge.ok{background:var(--okfill);color:var(--ok)} .sbadge.ok i{background:var(--ok)}
+.sbadge.warn{background:var(--warnfill);color:var(--warn)} .sbadge.warn i{background:var(--warn)}
+.sbadge.busy{background:var(--accentfill);color:var(--accent)} .sbadge.busy i{background:var(--accent)}
 
 /* contenitori */
 .card{background:var(--card);border-radius:var(--r);padding:16px;margin:0 0 12px}
@@ -325,11 +335,132 @@ th{color:var(--muted);font-weight:650;font-size:11.5px;text-transform:uppercase;
 </nav>
 <script>
 'use strict';
-// ---------- diario ----------
+// ---------- diario & sync cloud (Supabase offline-first) ----------
 const KEY='scheda-fc-2026';
-let store={};
+const AUTH_KEY='scheda-fc-auth-2026';
+const DIRTY_KEY='scheda-fc-dirty-2026';
+const SB_URL='https://vgchabofimolutmywhqa.supabase.co';
+const SB_KEY='sb_publishable_w60q_DljmegYwkq7Dsz7Bw_gmi4kk-7';
+let store={}, auth=null;
 try{store=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){store={}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+try{auth=JSON.parse(localStorage.getItem(AUTH_KEY)||'null')||null}catch(e){auth=null}
+let syncSt={st:auth?'idle':'out',at:0,err:''}, pushTimer=0;
+
+function saveAuth(a){auth=a;try{if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else localStorage.removeItem(AUTH_KEY)}catch(e){}}
+const isDirty=()=>{try{return localStorage.getItem(DIRTY_KEY)==='1'}catch(e){return false}};
+const setDirty=v=>{try{if(v)localStorage.setItem(DIRTY_KEY,'1');else localStorage.removeItem(DIRTY_KEY)}catch(e){}};
+
+function save(skipCloud){
+  if(!skipCloud){store._ts=Date.now();setDirty(true)}
+  try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}
+  if(!skipCloud&&auth)schedulePush(900);
+}
+function schedulePush(ms){clearTimeout(pushTimer);pushTimer=setTimeout(()=>syncPush(),ms)}
+function paintSyncUI(){
+  const dot=document.querySelector('.rb .sdot');
+  if(dot){dot.className='sdot'+(syncSt.st==='offline'?' off':syncSt.st==='err'?' err':'')}
+  const box=document.querySelector('[data-sync-status]');
+  if(box)box.innerHTML=syncStatusHTML();
+}
+function syncStatusHTML(){
+  if(!auth)return '<span class="sbadge"><i></i>Non connesso</span>';
+  if(syncSt.st==='busy')return '<span class="sbadge busy"><i></i>Sincronizzazione…</span>';
+  if(syncSt.st==='offline')return '<span class="sbadge warn"><i></i>Offline · salvato in locale</span>';
+  if(syncSt.st==='err')return `<span class="sbadge warn"><i></i>${esc(syncSt.err||'Errore sync')}</span>`;
+  const hh=syncSt.at?new Date(syncSt.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+  return `<span class="sbadge ok"><i></i>Sincronizzato${hh?' · '+hh:''}</span>`;
+}
+async function ensureToken(force){
+  if(!auth||!auth.refresh_token)return null;
+  if(!force&&auth.access_token&&Date.now()<(auth.expires_at||0)-60000)return auth.access_token;
+  try{
+    const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=refresh_token`,{
+      method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({refresh_token:auth.refresh_token})
+    });
+    if(!r.ok){
+      if(r.status===400||r.status===401){saveAuth(null);syncSt={st:'out',at:0,err:''};paintSyncUI()}
+      return null;
+    }
+    const j=await r.json();
+    saveAuth({access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:j.user?.id||auth.uid,email:j.user?.email||auth.email});
+    return auth.access_token;
+  }catch(e){syncSt={st:'offline',at:syncSt.at,err:''};paintSyncUI();return null}
+}
+async function cloudLogin(email,password){
+  email=String(email||'').trim();password=String(password||'');
+  if(!email||!password){toast('Inserisci email e password');return false}
+  syncSt={st:'busy',at:syncSt.at,err:''};paintSyncUI();
+  try{
+    const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=password`,{
+      method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({email,password})
+    });
+    const j=await r.json();
+    if(!r.ok){syncSt={st:'out',at:0,err:''};paintSyncUI();toast(j.error_description||j.msg||'Credenziali non valide');return false}
+    saveAuth({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:j.user.id,email:j.user.email});
+    await syncPull(false);
+    toast('Sync cloud attivo');
+    render(true);
+    return true;
+  }catch(e){syncSt={st:'offline',at:0,err:''};paintSyncUI();toast('Connessione assente');return false}
+}
+function cloudLogout(){
+  clearTimeout(pushTimer);saveAuth(null);setDirty(false);
+  syncSt={st:'out',at:0,err:''};render(true);toast('Disconnesso dal cloud');
+}
+async function syncPush(retry){
+  if(!auth)return false;
+  clearTimeout(pushTimer);
+  const tok=await ensureToken(!!retry);if(!tok)return false;
+  syncSt={st:'busy',at:syncSt.at,err:''};paintSyncUI();
+  try{
+    const ts=store._ts||Date.now();
+    const r=await fetch(`${SB_URL}/rest/v1/diary?on_conflict=user_id`,{
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({user_id:auth.uid,data:store,updated_at:new Date(ts).toISOString()})
+    });
+    if(r.status===401&&!retry)return syncPush(true);
+    if(!r.ok){syncSt={st:'err',at:syncSt.at,err:'HTTP '+r.status};paintSyncUI();return false}
+    setDirty(false);syncSt={st:'ok',at:Date.now(),err:''};paintSyncUI();return true;
+  }catch(e){syncSt={st:'offline',at:syncSt.at,err:''};paintSyncUI();return false}
+}
+async function syncPull(silent,retry){
+  if(!auth)return false;
+  const tok=await ensureToken(!!retry);if(!tok)return false;
+  syncSt={st:'busy',at:syncSt.at,err:''};paintSyncUI();
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/diary?user_id=eq.${encodeURIComponent(auth.uid)}&select=data,updated_at`,{
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+tok}
+    });
+    if(r.status===401&&!retry)return syncPull(silent,true);
+    if(!r.ok){syncSt={st:'err',at:syncSt.at,err:'HTTP '+r.status};paintSyncUI();return false}
+    const rows=await r.json();
+    const localHas=hasData(), localTs=store._ts||0, dirty=isDirty();
+    if(!rows.length){
+      if(localHas)return syncPush();
+      syncSt={st:'ok',at:Date.now(),err:''};paintSyncUI();return true;
+    }
+    const row=rows[0], remote=(row&&row.data&&typeof row.data==='object')?row.data:{};
+    const remoteTs=Math.max(Date.parse(row.updated_at)||0,remote._ts||0);
+    const remoteHas=Object.keys(remote).some(k=>/^(w\d|done\.w\d|t)/.test(k)&&remote[k]);
+    if(!localHas&&remoteHas){
+      store=remote;save(true);setDirty(false);render(true);
+    }else if(localHas&&!remoteHas){
+      return syncPush();
+    }else if(remoteTs>localTs&&!dirty){
+      store=remote;save(true);render(true);
+    }else if(dirty&&localTs>=remoteTs){
+      return syncPush();
+    }else if(dirty&&remoteTs>localTs){
+      store={...remote,...store,_ts:Math.max(localTs,remoteTs)+1};save(true);render(true);return syncPush();
+    }
+    syncSt={st:'ok',at:Date.now(),err:''};paintSyncUI();
+    if(!silent)toast('Diario sincronizzato');
+    return true;
+  }catch(e){syncSt={st:'offline',at:syncSt.at,err:''};paintSyncUI();return false}
+}
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const $=s=>document.querySelector(s);
 const num=v=>String(Math.round(v*100)/100).replace('.',',');
@@ -342,7 +473,7 @@ const ICON={
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
   guide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8h.01"/></svg>'
 };
-const guideBtn=()=>`<button class="rb" data-guide aria-label="Guida e impostazioni">${ICON.guide}</button>`;
+const guideBtn=()=>`<button class="rb" data-guide aria-label="Guida e impostazioni">${ICON.guide}${auth?`<i class="sdot${syncSt.st==='offline'?' off':syncSt.st==='err'?' err':''}"></i>`:''}</button>`;
 
 // ---------- calendario ----------
 const START=new Date(2026,10,2);
@@ -1074,10 +1205,8 @@ function dayHTML(w,d,fromWeek){
 }
 function hasData(){return Object.keys(store).some(k=>/^(w\d|done\.w\d|t)/.test(k)&&store[k])}
 function exportReminder(){
-  if(!hasData())return '';
-  const last=store.lastExport?Math.round((new Date()-new Date(store.lastExport))/864e5):null;
-  if(last!==null&&last<14)return '';
-  return `<div class="card"><b>Fai una copia del diario</b><p class="why" style="margin:4px 0 12px">I dati stanno solo in questo browser. ${last===null?'Non hai mai esportato.':`Ultima copia ${last} giorni fa.`}</p><button class="btn ghost sm" data-exp style="background:var(--fill)">Esporta il diario</button></div>`;
+  if(auth)return '';
+  return `<div class="card"><b>Sync cloud non ancora attivo</b><p class="why" style="margin:4px 0 12px">Accedi una volta sola per salvare il diario sul tuo database e sincronizzare iPhone e Mac.</p><button class="btn ghost sm" data-guide style="background:var(--fill)">Attiva sync cloud</button></div>`;
 }
 
 // ---------- viste: la settimana ----------
@@ -1398,14 +1527,21 @@ function guideView(){
 
   <div class="sec" style="margin-top:8px">Strumenti</div>
   <div class="card">
+    <div class="exh"><b>Sync cloud</b><span data-sync-status>${syncStatusHTML()}</span></div>
+    ${auth?`<p class="why" style="margin:6px 0 12px">Account <b>${esc(auth.email)}</b> · ${totS} sedute salvate. Sincronizzazione automatica attiva su questo dispositivo.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" data-sync-now>Sincronizza ora</button><button class="btn sm ghost" data-logout style="background:var(--fill)">Esci</button></div>`
+    :`<p class="why" style="margin:4px 0 10px">${totS} sedute salvate in locale. Accedi una volta sola per sincronizzarle in automatico tra iPhone e Mac.</p>
+      <form data-login class="grid2" style="margin:0"><label class="full">Email<input class="f l" id="sb-email" type="email" autocomplete="username" placeholder="vpaulicelli01@gmail.com" value="vpaulicelli01@gmail.com"></label><label class="full">Password<input class="f l" id="sb-pass" type="password" autocomplete="current-password" placeholder="Password"></label><button class="btn sm full" type="submit" style="height:44px;margin-top:2px">Accedi e sincronizza</button></form>`}
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+      <button class="btn sm ghost" data-exp style="background:var(--fill);height:36px;font-size:13.5px">Esporta JSON</button>
+      <label class="btn sm ghost" style="background:var(--fill);height:36px;font-size:13.5px">Importa JSON<input type="file" data-imp accept="application/json" hidden></label>
+      <span class="small muted" style="margin-left:auto">Copia: ${last}</span>
+    </div>
+  </div>
+  <div class="card">
     <div class="exh"><div><b>Ritmi e VDOT</b><p class="why" style="margin:2px 0 0">VDOT operativo <b>${num(vs.v.toFixed(1))}</b>${vs.src==='test'&&vs.t5k?` (da 5 km in ${esc(vs.t5k)})`:' (stima iniziale)'} · target 45,3 (10 km a 4:30)</p></div></div>
     <div class="grid2" style="margin:12px 0 14px;align-items:end"><label>Tempo sui 5 km<input class="f" id="t5k" placeholder="24:30" inputmode="decimal" value="${esc(store.t5k)}"></label><button class="btn sm" data-calc style="height:44px">Ricalcola</button></div>
     ${Object.values(Z).map(z=>`<div class="zrow"><i style="background:${z.c}"></i><div class="zt"><span>${z.n}${z.z?' · '+z.z:''}</span><small>FC ${z.fc} · ${z.d}</small></div><b>${z.p(vs.v)}<small>/km</small></b></div>`).join('')}
-  </div>
-  <div class="card">
-    <b>Diario e backup</b>
-    <p class="why" style="margin:3px 0 12px">${totS} sedute salvate in questo browser · ultima copia: ${last}.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn sm" data-exp>Esporta diario</button><label class="btn sm ghost" style="background:var(--fill)">Importa diario<input type="file" data-imp accept="application/json" hidden></label></div>
   </div>
 
   <div class="sec">Il metodo</div>
@@ -1514,12 +1650,14 @@ document.addEventListener('click',ev=>{
   if(hmEl){const w=hmEl.closest('.hm');if(w)selectMuscle(w,hmEl.dataset.m||hmEl.dataset.mp);return}
   const hmGrid=ev.target.closest('.hm-grid');
   if(hmGrid){const w=hmGrid.closest('.hm');if(w&&w.dataset.sel)selectMuscle(w,'');return}
-  const el=ev.target.closest('[data-tab],[data-guide],[data-close-guide],[data-pm],[data-hf],[data-w],[data-day],[data-back],[data-ok],[data-rir],[data-qr],[data-qrpe],[data-qtest],[data-low],[data-done],[data-calc],[data-exp]');
+  const el=ev.target.closest('[data-tab],[data-guide],[data-close-guide],[data-sync-now],[data-logout],[data-pm],[data-hf],[data-w],[data-day],[data-back],[data-ok],[data-rir],[data-qr],[data-qrpe],[data-qtest],[data-low],[data-done],[data-calc],[data-exp]');
   if(!el)return;
   const ds=el.dataset;
   if(ds.tab){go(ds.tab);return}
   if(ds.guide!==undefined){S.prevTab=S.tab==='guida'?S.prevTab:S.tab;S.tab='guida';render(false);return}
   if(ds.closeGuide!==undefined){S.tab=S.prevTab||'oggi';render(false);return}
+  if(ds.syncNow!==undefined){syncPull(false);return}
+  if(ds.logout!==undefined){cloudLogout();return}
   if(ds.pm){S.pm=ds.pm;render(false);return}
   if(ds.hf){S.hf=ds.hf;render(false);return}
   if(ds.w!==undefined){S.w=+ds.w;render(false);return}
@@ -1534,7 +1672,7 @@ document.addEventListener('click',ev=>{
   if(ds.qrpe){const [w,v]=ds.qrpe.split('|'),k=`w${+w+1}.q.rpe`;if(store[k]===v)delete store[k];else store[k]=v;snapRun(+w,'q');save();render(true);return}
   if(ds.done){const [ws,k]=ds.done.split('|'),w=+ws,key=doneKey(w,k);
     if(store[key])delete store[key];else{store[key]=new Date().toISOString();if(!SESS[k])snapRun(w,k);toast('Seduta fatta')}
-    save();render(true);return}
+    save();if(auth)syncPush();render(true);return}
   if(ds.ok){
     const parts=ds.ok.split('|'),w=+parts[0],useS=parts[1],useId=parts[2],i=+parts[3],curS=parts[4]||useS,curId=parts[5]||useId;
     const b=sk(w,useS,useId,i),e=EX[curId],on=!store[b+'.ok'];
@@ -1550,7 +1688,7 @@ document.addEventListener('click',ev=>{
     const art=el.closest('.ex');if(art){const n=pxOf(w,curId).sets;let a=true;for(let j=1;j<=n;j++)if(!store[sk(w,useS,useId,j)+'.ok'])a=false;art.classList.toggle('complete',a)}
     const p=refreshProgress(w,curS);
     if(on){unlockAudio();keepAwake();
-      if(p.done===p.tot){stopRest();if(!isDone(w,curS))store[doneKey(w,curS)]=new Date().toISOString();save();toast('Seduta completata');render(true);return}
+      if(p.done===p.tot){stopRest();if(!isDone(w,curS))store[doneKey(w,curS)]=new Date().toISOString();save();if(auth)syncPush();toast('Seduta completata');render(true);return}
       save();startRest(e.rest,nextUp(w,curS,curId));
     }else save();
   }
@@ -1570,15 +1708,27 @@ document.addEventListener('change',ev=>{
   if(ds.k&&/\.q\.t5k$/.test(ds.k)){const m=ds.k.match(/^w(\d+)\.q\./);if(setVdotFrom(i.value,false,m?+m[1]-1:null)){toast(`Ritmi aggiornati dal test · VDOT ${num(vdotNow().toFixed(1))}`);render(true)}return}
   if(ds.k&&/^w(\d+)\.l\./.test(ds.k)){render(true);return}
   if(ds.k&&/\.r$|\.kg$/.test(ds.k)&&S.tab!=='prog'){const m=ds.k.match(/^w(\d+)\.([ABC])\./);if(m&&isDone(+m[1]-1,m[2]))render(true);return}
-  if(ds.imp!==undefined){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o||typeof o!=='object')throw 0;store=o;save();render(true);toast('Diario importato')}catch(x){toast('File non valido')}})}
+  if(ds.imp!==undefined){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o||typeof o!=='object')throw 0;store=o;save();if(auth)syncPush();render(true);toast('Diario importato')}catch(x){toast('File non valido')}})}
+});
+document.addEventListener('submit',ev=>{
+  const f=ev.target.closest('form[data-login]');if(!f)return;
+  ev.preventDefault();
+  cloudLogin($('#sb-email')?.value,$('#sb-pass')?.value);
 });
 document.addEventListener('pointerdown',scrub);
 document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)scrub(e)});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&renderedDay!==isoOf(new Date())&&S.tab==='oggi')render(false)});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){
+    if(renderedDay!==isoOf(new Date())&&S.tab==='oggi')render(false);
+    if(auth){if(isDirty())syncPush();else syncPull(true)}
+  }else if(auth&&isDirty())syncPush();
+});
+if(window.addEventListener)window.addEventListener('online',()=>{if(auth){if(isDirty())syncPush();else syncPull(true)}});
 
-// all'apertura: sempre la seduta di oggi
+// all'apertura: sempre la seduta di oggi + sync silenzioso se connesso
 S.w=Math.max(0,oggi().w);
 render(false);
+if(auth)syncPull(true);
 </script>
 </body>
 </html>

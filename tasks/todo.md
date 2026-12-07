@@ -14,6 +14,8 @@ Obiettivo: audit completo, riorganizzazione sedute (più trazioni da fresco, zer
 - [x] Fix storico dati e progressi: lookup cross-sessione + alias legacy (`pushup`, `roll`, `gcurl`) in `exHTML`/`progress`/`logOf`, fallback grafici corsa storici, vista `Storico` completa in Progressi, stato `Registrata` in Settimana
 - [x] Restyling minimal-premium: 3 tab in basso (Guida spostata in alto a destra con struttura Strumenti → Il metodo → Approfondimento), via heat map settimanale, heat map giornaliera che si richiude da sola appena si inizia la seduta, barra strumenti compatta (`Riscaldamento` + `−1 serie`)
 - [x] Push su `main` per pubblicare su GitHub Pages
+- [x] Mini-database Supabase dedicato (`Allenamento` in org `Training`, `eu-central-1`): tabella `public.diary` con RLS `owner_only`, `disable_signup = true`, utente unico confermato, sync offline-first in `index.html`, test live di sicurezza RLS/Auth e sync cross-device passati
+- [x] Push su `main` per pubblicare il sync cloud su GitHub Pages
 
 ## Backlog
 - [ ] Peso del manubrio scarico: se serve, calcolare i dischi esatti da togliere il sabato
