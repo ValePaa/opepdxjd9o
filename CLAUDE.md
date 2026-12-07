@@ -32,6 +32,11 @@ autoregolata dal diario. Una pagina HTML statica pubblicata su GitHub Pages da u
   giorni), alternando `Z2 + 4 allunghi` e `Progressivo` (ultimi 15 min Medio `M`).
 - **Progressi:** forza stimata (`series()`, Epley concatenato, `BW` 68 kg, push-up `BWSH` 0,64)
   + passo ripetute (asse invertito), efficienza aerobica (`velocità ÷ FC`), evoluzione VDOT.
+- **Heat map muscolare (`dayMuscles()`, `weekMuscles()`, `heatmapHTML()`):** sagoma anatomica
+  SVG Fronte + Retro (14 gruppi muscolari, 4 livelli termici in chiaro/scuro) su ogni giornata
+  (calcolata live dalle serie effettive e dal tipo di corsa, si aggiorna con `Giornata no`) e
+  mappa cumulativa settimanale nei giorni di riposo e in Settimana. Interattiva: tocco su un
+  muscolo o pill per il dettaglio di esercizi/giorni.
 - **Diario:** `localStorage` del browser (chiave `scheda-fc-2026`), esporta/importa JSON (mai
   nel repo). Settimane dal 2 novembre 2026. Gli id degli esercizi e le chiavi storiche
   (`w1.A.gsq.1.r`, `.kg`, `.lv`, `.rir`, `.dl`, `t5k1`, `w3.q.n`, `.reps`, `.test`, `.t5k`,

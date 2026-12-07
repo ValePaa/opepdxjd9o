@@ -9,6 +9,8 @@ Obiettivo: audit completo, riorganizzazione sedute (più trazioni da fresco, zer
 - [x] Verifica automatizzata (12 test su tutti i casi e casi limite + verifica UI mobile)
 - [x] Documentazione aggiornata (`CLAUDE.md`, `docs/decisioni/0003-...`, `docs/archivio.md`)
 - [x] Push su `main` per pubblicare su GitHub Pages
+- [x] Heat map muscolare anatomica interattiva (Fronte + Retro, 14 gruppi, 4 livelli termici chiaro/scuro, dettaglio al tocco) su ogni giornata e vista settimanale
+- [x] Push su `main` per pubblicare la heat map
 
 ## Backlog
 - [ ] Peso del manubrio scarico: se serve, calcolare i dischi esatti da togliere il sabato

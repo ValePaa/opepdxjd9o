@@ -19,6 +19,9 @@
   --bad:#c93434; --badfill:rgba(255,69,58,.12);
   --run:#1c9a5c; --A:#2f6df6; --B:#ee7d1c; --C:#8a57ee;
   --z1:#2f9f74; --z2:#c99a14; --z3:#d9681c; --z4:#d23a44; --z5:#80858d;
+  --hm-base:#efeff5; --hm-line:#d5d5e0; --hm0:#e1e1e9;
+  --hm1a:#f7cf6a; --hm1b:#df9b2e; --hm2a:#ff9234; --hm2b:#dc6014; --hm3a:#f24957; --hm3b:#c92334;
+  --hm1:#e8ae3d; --hm2:#ee7820; --hm3:#df3643;
   --r:20px; --tabbg:rgba(242,242,247,.86);
 }
 @media (prefers-color-scheme: dark){
@@ -31,6 +34,9 @@
     --bad:#ff6b63; --badfill:rgba(255,69,58,.18);
     --run:#32c27a; --A:#5b8cff; --B:#ff9a45; --C:#a27bff;
     --z1:#4cc896; --z2:#e6bf45; --z3:#f08b48; --z4:#f2646c; --z5:#9aa0a8;
+    --hm-base:#1f1f23; --hm-line:#34343c; --hm0:#2a2a2f;
+    --hm1a:#e8b654; --hm1b:#b57b24; --hm2a:#ff993b; --hm2b:#db5d12; --hm3a:#ff5b69; --hm3b:#d62839;
+    --hm1:#d99d3b; --hm2:#ff8a2b; --hm3:#ff4d5a;
     --tabbg:rgba(18,18,20,.84);
   }
 }
@@ -223,6 +229,38 @@ svg.ch text{font-size:10.5px;fill:var(--muted);font-variant-numeric:tabular-nums
 .pb table{margin-top:12px}
 .pb td.num{white-space:nowrap}
 .empty{color:var(--faint);font-size:13.5px;margin-top:6px}
+
+/* heat map muscolare */
+.hm{background:var(--card);border-radius:var(--r);margin:0 0 12px;padding:0 16px}
+.hm>summary{padding:14px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer}
+.hm>summary b{display:block;font-weight:650;font-size:15.5px}
+.hm>summary small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.hm>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(45deg);margin:-4px 4px 0 0;flex:none;transition:transform .2s}
+.hm[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.hm-bd{padding:0 0 15px}
+.hm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 8px}
+.hm-col{text-align:center}
+.hm-cap{font-size:10.5px;font-weight:700;color:var(--faint);letter-spacing:.09em;text-transform:uppercase;margin:0 0 2px}
+svg.hm-svg{width:100%;max-height:242px;height:auto;margin:0 auto;user-select:none;-webkit-user-select:none}
+svg.hm-svg .hm-m{cursor:pointer;transition:opacity .18s ease,filter .18s ease}
+.hm-grid.has-sel svg.hm-svg .hm-m{opacity:.3}
+.hm-grid.has-sel svg.hm-svg .hm-m.sel{opacity:1;filter:drop-shadow(0 0 4px rgba(255,77,90,.42))}
+.hm-grid.has-sel svg.hm-svg .hm-m.sel path{stroke:var(--ink);stroke-width:2.1}
+.hm-leg{display:flex;justify-content:center;align-items:center;gap:14px;font-size:11.5px;color:var(--muted);margin:6px 0 10px;font-weight:550}
+.hm-leg span{display:inline-flex;align-items:center;gap:5px}
+.hm-leg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hm-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.hm-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--fill);color:var(--ink);transition:background .15s,box-shadow .15s}
+.hm-pill i{width:7px;height:7px;border-radius:50%;flex:none}
+.hm-pill.sel{background:var(--ink);color:var(--bg)}
+.hm-info{background:var(--fill);border-radius:13px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.38;color:var(--muted)}
+.hm-info .hm-ih{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.hm-info .hm-ih b{color:var(--ink);font-size:14px}
+.hm-lv{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.hm-lv.l0{background:var(--fill2);color:var(--muted)}
+.hm-lv.l1{background:rgba(232,174,61,.2);color:var(--warn)}
+.hm-lv.l2{background:rgba(238,120,32,.2);color:var(--B)}
+.hm-lv.l3{background:rgba(223,54,67,.18);color:var(--bad)}
 
 /* guida */
 .g{background:var(--card);border-radius:var(--r);margin:0 0 10px;padding:0 16px}
@@ -802,6 +840,196 @@ function runBody(w,k){
     `<div class="sec">Com’è andata</div><div class="card"><div class="grid2"><label>Tempo${tin(b+'.min',l.M+':00')}</label><label>km${inp(b+'.km','km','decimal')}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label><label>Note${inp(b+'.note','—','text','l')}</label></div><p class="why" data-pace="${b}">${paceTxt(b)}</p></div>`;
 }
 
+// ---------- heat map muscolare anatomica ----------
+const MUSCLES={
+  chest:['Petto','Petto'],delts:['Spalle','Spalle (ant. e lat.)'],delts_post:['Deltoidi post.','Deltoidi posteriori'],
+  lats:['Dorsali','Dorsali (gran dorsale)'],traps:['Trapezio','Trapezio e dorso alto'],
+  biceps:['Bicipiti','Bicipiti'],triceps:['Tricipiti','Tricipiti'],forearms:['Avambracci','Avambracci e presa'],
+  core:['Core','Core e addome'],lower_back:['Lombari','Lombari ed erettori'],
+  quads:['Quadricipiti','Quadricipiti'],glutes:['Glutei','Glutei'],hams:['Femorali','Femorali'],calves:['Polpacci','Polpacci']
+};
+// Coinvolgimento biomeccanico per esercizio (1,0 = primario · 0,45–0,85 = sinergico · 0,15–0,35 = stabilizzatore)
+const EX_M={
+  dip:{chest:1,triceps:.8,delts:.55},
+  gsq:{quads:1,glutes:.6,core:.2},
+  rdl:{hams:1,glutes:.85,lower_back:.65,forearms:.45,traps:.25,core:.15},
+  push:{chest:1,triceps:.6,delts:.45,core:.2},
+  tri:{triceps:1,core:.15},
+  wheel:{core:1,lats:.15,triceps:.1,lower_back:.15},
+  pull:{lats:1,traps:.6,biceps:.5,forearms:.65,delts_post:.3,core:.15},
+  rear:{delts_post:1,delts:.85,traps:.35},
+  row1:{lats:.85,traps:.85,delts_post:.5,biceps:.45,forearms:.55,lower_back:.2,core:.15},
+  bridge:{glutes:1,hams:.5,lower_back:.2,core:.15},
+  bench:{chest:1,triceps:.6,delts:.45},
+  chin:{lats:1,biceps:.8,forearms:.65,traps:.45,delts_post:.25,core:.15},
+  row:{traps:.9,lats:.85,delts_post:.55,biceps:.45,forearms:.55,lower_back:.45,core:.15},
+  lat:{delts:1,traps:.2},
+  ohp:{delts:1,triceps:.55,traps:.3,core:.15},
+  bcurl:{biceps:1,forearms:.5}
+};
+const HM_MIRROR=d=>d.replace(/([MLCQZ])\s*([^MLCQZ]*)/g,(_,c,a)=>{
+  if(c==='Z')return 'Z';
+  const ns=a.trim().split(/[\s,]+/).map(Number);
+  for(let i=0;i<ns.length;i+=2)ns[i]=Math.round((200-ns[i])*10)/10;
+  return c+' '+ns.join(' ')+' ';
+}).trim();
+const HM_HEAD='M 100 13 C 110 13 115 21 115 32 C 115 42 109 51 100 52 C 91 51 85 42 85 32 C 85 21 90 13 100 13 Z';
+const HM_BODY='M 100 49 L 91 49 C 91 56 89 61 83 63 C 73 66 61 68 53 74 C 46 80 43 91 42 105 C 41 120 39 135 37 148 C 33 163 29 180 26 195 C 24 202 22 211 24 218 C 26 222 29 222 31 217 C 33 213 35 208 36 205 C 37 207 37 212 39 212 C 41 211 41 203 40 195 C 45 182 51 165 55 150 C 59 138 62 124 64 113 C 65 127 67 146 70 163 C 71 173 66 186 65 202 C 63 223 64 249 68 275 C 69 284 66 297 66 311 C 66 327 71 343 73 355 C 72 361 66 366 66 370 C 66 373 74 374 82 372 C 87 370 88 364 86 355 C 87 343 91 327 92 311 C 92 297 89 285 90 275 C 94 252 97 228 99 205 L 101 205 C 103 228 106 252 110 275 C 111 285 108 297 108 311 C 109 327 113 343 114 355 C 112 364 113 370 118 372 C 126 374 134 373 134 370 C 134 366 128 361 127 355 C 129 343 134 327 134 311 C 134 297 131 284 132 275 C 136 249 137 223 135 202 C 134 186 129 173 130 163 C 133 146 135 127 136 113 C 138 124 141 138 145 150 C 149 165 155 182 160 195 C 159 203 159 211 161 212 C 163 212 163 207 164 205 C 165 208 167 213 169 217 C 171 222 174 222 176 218 C 178 211 176 202 174 195 C 171 180 167 163 163 148 C 161 135 159 120 158 105 C 157 91 154 80 147 74 C 139 68 127 66 117 63 C 111 61 109 56 109 49 Z';
+const HM_FRONT={
+  traps:['M 90 58 C 86 64 77 68 65 71 C 74 72 84 71 91 67 Z'],
+  delts:['M 64 72 C 52 74 45 83 44 97 C 44 104 47 109 52 109 C 58 105 62 96 65 84 C 66 78 66 74 64 72 Z'],
+  chest:['M 98.5 73 C 88 73 74 75 67 80 C 64 87 64 99 68 108 C 76 113 89 113 98.5 108 Z'],
+  lats:['M 66 109 C 64 119 66 132 70 143 C 72 134 72 122 70 112 Z'],
+  biceps:['M 53 110 C 46 111 42 120 41 132 C 41 141 44 148 49 149 C 55 147 59 136 61 123 C 61 115 58 110 53 110 Z'],
+  forearms:['M 42 150 C 37 157 34 168 32 178 C 30 185 28 190 27 194 L 36 195 C 40 187 44 177 48 167 C 51 159 53 153 51 150 C 48 148 44 148 42 150 Z'],
+  core:['M 98.5 114 L 85.5 114 C 84.5 120 84.5 126 85.5 131 L 98.5 131 Z','M 98.5 134 L 85.5 134 C 85.5 140 85.5 146 86.5 151 L 98.5 151 Z','M 98.5 154 L 86.5 154 C 87.5 165 90.5 178 98.5 186 Z','M 71 115 C 72 130 73 148 72 164 C 75 173 81 180 87 183 C 85 167 83 140 82.5 115 Z'],
+  quads:['M 68 189 C 64 212 64 242 70 269 C 74 267 77 254 78 236 C 78 216 74 198 68 189 Z','M 72 186 C 76 206 79 234 79 267 C 83 270 87 266 89 254 C 91 235 90 209 86 190 Z','M 89 194 C 91 214 91 240 89 265 C 93 263 96 248 97 228 C 97 212 95 200 89 194 Z'],
+  calves:['M 71 287 C 67 302 68 323 74 343 C 78 341 80 326 80 307 C 79 295 76 287 71 287 Z','M 88 287 C 92 299 91 317 87 334 C 84 329 83 315 83 300 C 84 292 86 287 88 287 Z']
+};
+const HM_BACK={
+  traps:['M 98.5 55 C 90 61 78 67 65 72 C 67 84 73 98 81 112 C 87 124 93 133 98.5 141 Z'],
+  delts_post:['M 64 73 C 52 75 45 84 44 97 C 44 104 48 108 55 107 C 62 103 67 94 69 84 C 69 78 67 74 64 73 Z'],
+  lats:['M 70 88 C 63 99 61 117 65 137 C 69 152 75 163 83 169 C 84 156 85 144 89 132 C 83 119 76 104 70 88 Z'],
+  lower_back:['M 98.5 144 C 93 144 88 148 86 156 C 85 164 86 171 88 176 L 98.5 176 Z'],
+  triceps:['M 52 109 C 45 111 41 121 40 135 C 40 144 44 150 50 150 C 56 147 60 136 62 121 C 62 113 58 109 52 109 Z'],
+  forearms:['M 42 150 C 37 157 34 168 32 178 C 30 185 28 190 27 194 L 36 195 C 40 187 44 177 48 167 C 51 159 53 153 51 150 C 48 148 44 148 42 150 Z'],
+  glutes:['M 98.5 179 L 83 179 C 72 182 66 193 66 207 C 66 219 74 226 86 226 C 93 226 98.5 220 98.5 210 Z'],
+  hams:['M 68 223 C 66 242 68 263 72 277 C 78 279 86 278 90 272 C 94 258 96 238 96 224 C 88 229 76 229 68 223 Z'],
+  calves:['M 77 285 C 69 292 67 306 69 321 C 71 332 75 342 79 347 C 82 341 83 326 83 308 C 82 296 80 288 77 285 Z','M 83 285 C 90 291 93 304 92 319 C 90 331 86 341 82 347 C 80 339 80 324 81 308 C 81 296 82 288 83 285 Z']
+};
+const HM_LV=['A riposo','Leggero','Medio','Alto'];
+let HM_DATA={},hmN=0;
+
+function runLoadMap(w,k){
+  if(k==='q'){
+    const q=qPlan(w), hi=q.test||q.type==='I';
+    const lab=runTitle(w,'q');
+    return {
+      scores:{calves:hi?5.5:5.0,hams:hi?5.0:4.5,quads:hi?4.6:4.3,glutes:hi?4.5:4.2,core:1.8,lower_back:1.4},
+      why:{
+        calves:`${lab} · spinta propulsiva e carico eccentrico elevato`,
+        hams:`${lab} · richiamo gamba e spinta ad alta velocità`,
+        quads:`${lab} · assorbimento impatto ad ogni appoggio`,
+        glutes:`${lab} · estensione anca e stabilità del bacino`,
+        core:`${lab} · controllo del busto in corsa`,
+        lower_back:`${lab} · stabilizzazione posturale`
+      }
+    };
+  }
+  const l=lPlan(w), pr=l.mode==='prog', lab=runTitle(w,'l');
+  return {
+    scores:{calves:pr?4.3:3.7,quads:pr?3.6:3.0,glutes:pr?3.4:2.8,hams:pr?3.1:2.4,core:1.4,lower_back:1.1},
+    why:{
+      calves:`${lab} · volume aerobico continuo su polpacci e tendine d’Achille`,
+      quads:`${lab} · resistenza muscolare negli appoggi`,
+      glutes:`${lab} · stabilità e spinta aerobica`,
+      hams:`${lab} · lavoro ciclico${pr?' + accelerazione finale Medio':' + 4 allunghi finali'}`,
+      core:`${lab} · postura nel tratto aerobico`,
+      lower_back:`${lab} · stabilizzazione posturale`
+    }
+  };
+}
+function dayMuscles(w,k){
+  const scores={}, detail={};
+  Object.keys(MUSCLES).forEach(m=>{scores[m]=0;detail[m]=[]});
+  if(SESS[k]){
+    idsOf(k).forEach(id=>{
+      const sets=pxOf(w,id).sets, map=EX_M[id]||{};
+      Object.entries(map).forEach(([m,wt])=>{
+        scores[m]+=sets*wt;
+        const role=wt>=.8?'primario':wt>=.45?'sinergico':'stabilizz.';
+        detail[m].push({sc:sets*wt,txt:`<b>${EX[id].sh}</b> (${sets} serie · ${role})`});
+      });
+    });
+  }else{
+    const r=runLoadMap(w,k);
+    Object.entries(r.scores).forEach(([m,v])=>{scores[m]=v;if(r.why[m])detail[m].push({sc:v,txt:r.why[m]})});
+  }
+  const lv={};
+  Object.keys(MUSCLES).forEach(m=>{
+    const s=scores[m];
+    lv[m]=s>=3.9?3:s>=2.2?2:s>=.7?1:0;
+    detail[m].sort((a,b)=>b.sc-a.sc);
+  });
+  return {scores,lv,detail};
+}
+function weekMuscles(w){
+  const scores={}, detail={};
+  Object.keys(MUSCLES).forEach(m=>{scores[m]=0;detail[m]=[]});
+  PLAN.forEach((ks,d)=>{
+    if(!ks.length)return;
+    const k=ks[0], dm=dayMuscles(w,k);
+    const dLab=`<b>${GG[d]}</b> (${SESS[k]?SESS[k].title:runTitle(w,k)})`;
+    Object.keys(MUSCLES).forEach(m=>{
+      if(dm.scores[m]>=.7){
+        scores[m]+=dm.scores[m];
+        detail[m].push({sc:dm.scores[m],txt:`${dLab} · ${HM_LV[dm.lv[m]].toLowerCase()}`});
+      }
+    });
+  });
+  const lv={};
+  Object.keys(MUSCLES).forEach(m=>{
+    const s=scores[m];
+    lv[m]=s>=10.5?3:s>=6.2?2:s>=2.2?1:0;
+    detail[m].sort((a,b)=>b.sc-a.sc);
+  });
+  return {scores,lv,detail};
+}
+function bodySVG(viewMap,lv,uid){
+  let s=`<defs>
+    <linearGradient id="${uid}1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--hm1a)"/><stop offset="100%" style="stop-color:var(--hm1b)"/></linearGradient>
+    <linearGradient id="${uid}2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--hm2a)"/><stop offset="100%" style="stop-color:var(--hm2b)"/></linearGradient>
+    <linearGradient id="${uid}3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--hm3a)"/><stop offset="100%" style="stop-color:var(--hm3b)"/></linearGradient>
+  </defs>`;
+  s+=`<path d="${HM_HEAD}" fill="var(--hm-base)" stroke="var(--hm-line)" stroke-width="1.15"/>`;
+  s+=`<path d="${HM_BODY}" fill="var(--hm-base)" stroke="var(--hm-line)" stroke-width="1.15"/>`;
+  Object.entries(viewMap).forEach(([m,paths])=>{
+    const l=lv[m]||0, fill=l?`url(#${uid}${l})`:'var(--hm0)', sw=l?1.45:1.1;
+    const all=paths.flatMap(d=>[d,HM_MIRROR(d)]);
+    s+=`<g class="hm-m" data-m="${m}" role="button" aria-label="${MUSCLES[m][1]}: ${HM_LV[l]}">`+
+      all.map(d=>`<path d="${d}" fill="${fill}" stroke="var(--card)" stroke-width="${sw}" stroke-linejoin="round"/>`).join('')+`</g>`;
+  });
+  return `<svg class="hm-svg" viewBox="0 0 200 382" aria-hidden="false">${s}</svg>`;
+}
+function heatmapHTML(data,title,open){
+  const id='hm'+(++hmN);
+  HM_DATA[id]=data;
+  const active=Object.keys(MUSCLES).filter(m=>data.lv[m]>0).sort((a,b)=>data.scores[b]-data.scores[a]);
+  const top=active.slice(0,4).map(m=>MUSCLES[m][0]).join(' · ');
+  const pills=active.map(m=>`<button class="hm-pill" data-mp="${m}"><i style="background:var(--hm${data.lv[m]})"></i>${MUSCLES[m][0]}</button>`).join('');
+  return `<details class="hm" data-hm="${id}" ${open?'open':''}>
+    <summary><span><b>${title}</b><small>${top||'Recupero completo'}</small></span></summary>
+    <div class="hm-bd">
+      <div class="hm-grid">
+        <div class="hm-col"><div class="hm-cap">Fronte</div>${bodySVG(HM_FRONT,data.lv,id+'f')}</div>
+        <div class="hm-col"><div class="hm-cap">Retro</div>${bodySVG(HM_BACK,data.lv,id+'b')}</div>
+      </div>
+      <div class="hm-leg">
+        <span><i style="background:var(--hm0)"></i>Riposo</span>
+        <span><i style="background:var(--hm1)"></i>Leggero</span>
+        <span><i style="background:var(--hm2)"></i>Medio</span>
+        <span><i style="background:var(--hm3)"></i>Alto</span>
+      </div>
+      <div class="hm-pills">${pills}</div>
+      <div class="hm-info">Tocca un muscolo sulla sagoma o un’etichetta per vedere quali esercizi lo coinvolgono.</div>
+    </div>
+  </details>`;
+}
+function selectMuscle(wrap,m){
+  const id=wrap.dataset.hm, data=HM_DATA[id];if(!data)return;
+  const cur=wrap.dataset.sel||'', next=!m||cur===m?'':m;
+  wrap.dataset.sel=next;
+  const grid=wrap.querySelector('.hm-grid');
+  grid.classList.toggle('has-sel',!!next);
+  wrap.querySelectorAll('.hm-m').forEach(g=>g.classList.toggle('sel',g.dataset.m===next));
+  wrap.querySelectorAll('.hm-pill').forEach(b=>b.classList.toggle('sel',b.dataset.mp===next));
+  const box=wrap.querySelector('.hm-info');
+  if(!next){box.innerHTML='Tocca un muscolo sulla sagoma o un’etichetta per vedere quali esercizi lo coinvolgono.';return}
+  const lv=data.lv[next]||0, items=data.detail[next]||[];
+  const body=items.length?items.map(x=>x.txt).join(' · '):'Non coinvolto in questa seduta — recupero pieno.';
+  box.innerHTML=`<div class="hm-ih"><b>${MUSCLES[next][1]}</b><span class="hm-lv l${lv}">${HM_LV[lv]}</span></div><div>${body}</div>`;
+}
+
 // ---------- viste: un giorno ----------
 function nextCard(w,d){
   const t=oggi();let x=w*7+d+1;
@@ -814,14 +1042,14 @@ function dayHTML(w,d,fromWeek){
   const x=dataDi(w,d),t=oggi(),isT=t.raw===w*7+d,ks=PLAN[d];
   const back=fromWeek?`<button class="back" data-back>${ICON.left}Settimana</button>`:'';
   const eb=`${isT?'Oggi · ':''}${GGL[d]} ${fmtL(x)}`;
-  if(!ks.length)return back+`<header class="hd"><div class="eb">${eb}</div><h1>Riposo</h1><p class="sub">Il recupero fa parte dell’allenamento. Se vuoi muoverti, una camminata.</p></header>`+nextCard(w,d)+(isT?exportReminder():'');
+  if(!ks.length)return back+`<header class="hd"><div class="eb">${eb}</div><h1>Riposo</h1><p class="sub">Il recupero fa parte dell’allenamento. Se vuoi muoverti, una camminata.</p></header>`+heatmapHTML(weekMuscles(w),'Carico muscolare della settimana',true)+nextCard(w,d)+(isT?exportReminder():'');
   const k=ks[0],done=isDone(w,k);
   let h=back;
   if(SESS[k]){const m=SESS[k],p=progress(w,k);
-    h+=`<header class="hd"><div class="eb">${eb}</div><h1>${m.title}</h1><p class="sub">${m.sub} · ${m.dur} · <span data-prog="${w}|${k}">${p.done} di ${p.tot} serie</span></p><div class="bar"><i data-bar="${w}|${k}" style="width:${p.tot?p.done/p.tot*100:0}%"></i></div></header>`+strBody(w,k);
+    h+=`<header class="hd"><div class="eb">${eb}</div><h1>${m.title}</h1><p class="sub">${m.sub} · ${m.dur} · <span data-prog="${w}|${k}">${p.done} di ${p.tot} serie</span></p><div class="bar"><i data-bar="${w}|${k}" style="width:${p.tot?p.done/p.tot*100:0}%"></i></div></header>`+heatmapHTML(dayMuscles(w,k),'Muscolatura di oggi',true)+strBody(w,k);
   }else{
     const sub=k==='q'?(qPlan(w).test?'Corsa · test calibrazione · ~45 min':'Corsa · qualità · ~48 min'):'Corsa · base aerobica · 50–60 min';
-    h+=`<header class="hd"><div class="eb">${eb}</div><h1>${runTitle(w,k)}</h1><p class="sub">${sub}</p></header>`+runBody(w,k);
+    h+=`<header class="hd"><div class="eb">${eb}</div><h1>${runTitle(w,k)}</h1><p class="sub">${sub}</p></header>`+heatmapHTML(dayMuscles(w,k),'Muscolatura coinvolta',true)+runBody(w,k);
   }
   h+=`<button class="btn ${done?'done':''}" data-done="${w}|${k}">${done?ICON.check+'Seduta fatta · tocca per annullare':'Concludi la seduta'}</button>`;
   if(done&&SESS[k])h+=nextWeekHTML(w,k);
@@ -855,6 +1083,7 @@ function weekView(w){
     <div class="navs"><button class="rb" data-w="${w-1}" ${w<=0?'disabled':''} aria-label="Settimana prima">${ICON.left}</button><button class="rb" data-w="${w+1}" ${w>=t.w+1?'disabled':''} aria-label="Settimana dopo">${ICON.right}</button></div></div>
     <p class="sub">${y} di ${tot} sedute fatte${w!==t.w?` · <button data-w="${t.w}" style="color:var(--accent)">torna a oggi</button>`:''}</p></header>
    <div class="list">${rows}</div>
+   ${heatmapHTML(weekMuscles(w),'Mappa muscolare della settimana',false)}
    <p class="foot">Stessi 5 giorni ogni settimana: cambiano obiettivi e ritmi in base al tuo diario. Una seduta saltata non si recupera: si riparte dalla successiva.</p>`;
 }
 
@@ -1089,6 +1318,7 @@ function guideView(){
 // ---------- disegno ----------
 let S={tab:'oggi',w:0,day:null},renderedDay='';
 function render(keep){
+  HM_DATA={};hmN=0;
   const y=window.scrollY,t=oggi();let h;
   if(S.tab==='oggi')h=dayHTML(t.w,t.d,false);
   else if(S.tab==='sett')h=S.day?dayHTML(S.day[0],S.day[1],true):weekView(S.w);
@@ -1152,6 +1382,10 @@ function setField(k,v){store[k]=v;const f=document.querySelector(`input[data-k="
 
 // ---------- eventi ----------
 document.addEventListener('click',ev=>{
+  const hmEl=ev.target.closest('[data-m],[data-mp]');
+  if(hmEl){const w=hmEl.closest('.hm');if(w)selectMuscle(w,hmEl.dataset.m||hmEl.dataset.mp);return}
+  const hmGrid=ev.target.closest('.hm-grid');
+  if(hmGrid){const w=hmGrid.closest('.hm');if(w&&w.dataset.sel)selectMuscle(w,'');return}
   const el=ev.target.closest('[data-tab],[data-w],[data-day],[data-back],[data-ok],[data-rir],[data-qr],[data-qrpe],[data-qtest],[data-low],[data-done],[data-calc],[data-exp]');
   if(!el)return;
   const ds=el.dataset;
