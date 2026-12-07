@@ -1,19 +1,15 @@
 # TODO — Allenamento
 
-## Sessione corrente (2026-11-12)
-Obiettivo: scheda fissa con progressione automatica e app ridisegnata.
-- [x] Ricerca sulle fonti primarie della regola di progressione (14 affermazioni verificate)
-- [x] Esercizi scelti con Valerio; ordine che minimizza i cambi di dischi
-- [x] Motore `prescribe()`: 16 casi di prova passati nel browser
-- [x] Nuova interfaccia: Oggi · Settimana · Progressi · Guida, verificata a 375 px
-- [x] Pubblicata su GitHub Pages (push su `main`)
-- [x] Correzioni dopo la prova sul telefono: via la prontezza, tempo in mm:ss con passo medio,
-      blocchi alternati spiegati, Progressi con barre e storico, soglia di salita sui vecchi diari
-- [x] Progressi con la forza stimata (Epley, indice concatenato): grafico generale, uno per
-      esercizio (tocca e scorri), tendenza a 2 settimane, record; corsa con grafici. Provata a 375 px
-- [x] Pubblicata la nuova Progressi (push su `main`)
-- [x] Grafici e forza stimata visibili dalla prima seduta (punto di partenza 0%), pubblicato
+## Sessione corrente (2026-12-07)
+Obiettivo: audit completo, riorganizzazione sedute (più trazioni da fresco, zero sovrapposizioni Mar→Mer) e motori di progressione forza/corsa v2 basati su evidenze.
+- [x] Audit codice, volumi e progressioni + verifica fonti scientifiche aggiornate (Seiler 2013, Casado 2023, Helgerud 2007, Scherr 2013, Seiler & Sylta 2017, Barnes & Kilding 2015, Grgic 2018, Schoenfeld 2019, Youdas 2010)
+- [x] Nuova suddivisione sedute mantenendo i 5 giorni fissi e 1 solo cambio dischi (A: spinta/gambe/core · C: tirata pesante/spalle · B: parte alta completa + 2ª trazioni)
+- [x] Motore corsa v2: alternanza Soglia 3×8′ / VO2max 4×4′ a serie fisse con autoregolazione VDOT su passo + RPE; giovedì 50–60 min alternato Z2+allunghi / progressivo; efficienza aerobica e passo ripetute nei Progressi
+- [x] Motore forza v2: progressione distribuita realistica (+2 rip sui range pesanti), salita immediata con RIR ≥ 1, ponte `Tempo 3 s` prima dei salti >20% (`ohp`, `bcurl`), tetto zaino 19 kg, carico mediano (`workingKg`), switch `Giornata no (−1 serie)`, retrocompatibilità `logOf()`
+- [x] Verifica automatizzata (12 test su tutti i casi e casi limite + verifica UI mobile)
+- [x] Documentazione aggiornata (`CLAUDE.md`, `docs/decisioni/0003-...`, `docs/archivio.md`)
+- [x] Push su `main` per pubblicare su GitHub Pages
 
 ## Backlog
 - [ ] Peso del manubrio scarico: se serve, calcolare i dischi esatti da togliere il sabato
-- [ ] Dopo 3–4 settimane: controllare con il diario vero che le soglie non siano troppo lente
+- [ ] Controllo sul diario reale esportato dal telefono dopo 3–4 settimane con le nuove soglie

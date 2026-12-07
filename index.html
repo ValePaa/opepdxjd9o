@@ -125,6 +125,15 @@ details.how p{margin:0 0 14px;font-size:14.5px;color:var(--muted)}
 .btn.done{background:var(--okfill);color:var(--ok);font-size:15.5px}
 .btn.ghost{background:var(--card);color:var(--ink)}
 .btn.sm{display:inline-flex;height:42px;width:auto;padding:0 18px;border-radius:12px;font-size:15px;margin:0}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:var(--card);border-radius:16px;padding:12px 15px;margin:0 0 12px;font-size:14.5px}
+.tog.on{background:var(--warnfill)}
+.tog small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
+.tog .sw{width:44px;height:26px;border-radius:99px;background:var(--fill2);position:relative;flex:none;transition:background .2s}
+.tog .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .2s}
+.tog.on .sw{background:var(--warn)}
+.tog.on .sw::after{transform:translateX(18px)}
+.rpe-hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.35}
+.pill-link{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--accent);background:var(--accentfill);padding:7px 12px;border-radius:99px;margin:4px 0 12px}
 
 /* liste */
 .list{background:var(--card);border-radius:var(--r);overflow:hidden;margin:0 0 12px}
@@ -148,7 +157,6 @@ details.how p{margin:0 0 14px;font-size:14.5px;color:var(--muted)}
 .next small{display:block;font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .next b{display:block;margin-top:2px}
 .next svg{width:18px;height:18px;color:var(--faint)}
-
 
 /* corsa */
 .zrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -283,33 +291,6 @@ const ICON={
   right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
 };
 
-// ---------- ritmi (formule VDOT di Daniels) ----------
-const vo2=v=>-4.60+0.182258*v+0.000104*v*v;
-const pct=t=>0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t);
-const vAt=o=>(-0.182258+Math.sqrt(0.182258**2+4*0.000104*(o+4.60)))/(2*0.000104);
-const VDOT_PROVV=36.5; // stima da 10 km a 5:42 con FC 167 (27/10) e 5,2 km a 5:13 (16/04)
-const vdot=()=>store.vdot||VDOT_PROVV;
-function pace(f){const s=Math.round(60000/vAt(f*vdot()));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-const Z={
-  E:{n:'Facile',z:'Z2',fc:'135–150',p:()=>pace(.74)+'–'+pace(.65),d:'parli a frasi intere',c:'var(--z1)'},
-  M:{n:'Medio',z:'Z3',fc:'151–165',p:()=>pace(.80),d:'ritmo da maratona',c:'var(--z2)'},
-  T:{n:'Soglia',z:'Z4',fc:'166–176',p:()=>pace(.88),d:'duro ma controllato, lo terresti un’ora',c:'var(--z3)'},
-  I:{n:'Ripetute',z:'Z5',fc:'≥177 a fine ripetuta',p:()=>pace(.975),d:'lo terresti 10–12 minuti',c:'var(--z4)'},
-  R:{n:'Allunghi',z:'',fc:'—',p:()=>pace(1.05),d:'veloce e sciolto, mai sprint',c:'var(--z5)'}
-};
-const zp=k=>`<b>${Z[k].p()}/km</b>`;
-// durate: «61:05», «61.05», «1:01:05» oppure solo cifre («6105» = 61:05, «60» = 60 minuti)
-function parseDur(s){s=String(s??'').trim();if(!s)return null;let m;
-  if((m=s.match(/^(\d{1,2})[:.,](\d{2})[:.,](\d{2})$/)))return +m[1]*60+(+m[2])+(+m[3])/60;
-  if((m=s.match(/^(\d{1,3})[:.,](\d{2})$/)))return +m[2]<60?+m[1]+(+m[2])/60:null;
-  if((m=s.match(/^(\d{1,3})$/)))return +m[1];
-  if((m=s.match(/^(\d{1,3})(\d{2})$/)))return +m[2]<60?+m[1]+(+m[2])/60:null;
-  return null}
-function fmtDur(min){const t=Math.round(min*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
-function parseT(s){const t=parseDur(s);return t!==null&&t>=13&&t<=50?t:null}
-function setVdotFrom(str){const t=parseT(str);if(!t)return false;store.vdot=vo2(5000/t)/pct(t);store.t5k=String(str).trim();save();return true}
-if(!store.vdot){const s=parseT(store.t5k8)?store.t5k8:store.t5k1;if(parseT(s))setVdotFrom(s)}
-
 // ---------- calendario ----------
 // le settimane si contano dal 2 novembre 2026: le chiavi del diario (w1, w2…) restano quelle di sempre
 const START=new Date(2026,10,2);
@@ -323,59 +304,168 @@ function oggi(){const n=new Date();n.setHours(0,0,0,0);const d=Math.round((n-STA
 function weekLabel(w){const a=dataDi(w,0),b=dataDi(w,6);
   return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${b.toLocaleDateString('it-IT',{month:'long'})}`:`${fmt(a)} – ${fmt(b)}`}
 
-// ---------- la scheda: sempre la stessa ----------
+// ---------- ritmi (formule VDOT di Daniels + autoregolazione passo/RPE) ----------
+const vo2=v=>-4.60+0.182258*v+0.000104*v*v;
+const pct=t=>0.8+0.1894393*Math.exp(-0.012778*t)+0.2989558*Math.exp(-0.1932605*t);
+const vAt=o=>(-0.182258+Math.sqrt(0.182258**2+4*0.000104*(o+4.60)))/(2*0.000104);
+const vdotOf=t=>vo2(5000/t)/pct(t);
+const VDOT_PROVV=36.5; // stima iniziale da 10 km a 5:42 con FC 167 e 5,2 km a 5:13
+function paceSec(f,v){return Math.round(60000/vAt(f*v))}
+function fmtPace(sec){const s=Math.round(sec);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function pace(f,v){return fmtPace(paceSec(f,v??vdotNow()))}
+// durate: «55:05», «55.05», «1:01:05» oppure solo cifre («5505» = 55:05, «55» = 55 minuti)
+function parseDur(s){s=String(s??'').trim();if(!s)return null;let m;
+  if((m=s.match(/^(\d{1,2})[:.,](\d{2})[:.,](\d{2})$/)))return +m[1]*60+(+m[2])+(+m[3])/60;
+  if((m=s.match(/^(\d{1,3})[:.,](\d{2})$/)))return +m[2]<60?+m[1]+(+m[2])/60:null;
+  if((m=s.match(/^(\d{1,3})$/)))return +m[1];
+  if((m=s.match(/^(\d{1,3})(\d{2})$/)))return +m[2]<60?+m[1]+(+m[2])/60:null;
+  return null}
+function fmtDur(min){const t=Math.round(min*60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function parseT(s){const t=parseDur(s);return t!==null&&t>=13&&t<=50?t:null}
+// passo/km: «4:55», «4.55», «455» (sempre m:ss tra 2:30 e 10:00/km)
+function parsePace(s){s=String(s??'').trim();if(!s)return null;let m;
+  if((m=s.match(/^(\d{1,2})[:.,](\d{2})$/))){const sec=+m[1]*60+(+m[2]);return +m[2]<60&&sec>=150&&sec<=600?sec:null}
+  if((m=s.match(/^(\d)(\d{2})$/))){const sec=+m[1]*60+(+m[2]);return +m[2]<60&&sec>=150&&sec<=600?sec:null}
+  return null}
+
+function hasQLog(p){const b=`w${p+1}.q`;return !!(store[b+'.type']||store[b+'.rpe']||store[b+'.pace']||store[b+'.reps']||parseT(store[b+'.t5k'])||isDone(p,'q'))}
+function hasAnyWeekTest(){return Object.keys(store).some(k=>/^w\d+\.q\.t5k$/.test(k)&&parseT(store[k]))||!!parseT(store.t5k1)||!!parseT(store.t5k8)}
+// Calcola il VDOT operativo entrando nella settimana w (puro e deterministico: niente doppi conteggi se modifichi una vecchia seduta)
+function vdotState(w){
+  let v=VDOT_PROVV,src='stima',t5k='',sinceTest=0,autoGain=0,badStreak=0,lastDelta=0,lastWhy='';
+  const man=store.vdotManual&&isFinite(store.vdotManual.vdot)?store.vdotManual:null;
+  let startP=0;
+  if(man&&man.w<=w){
+    v=man.vdot;src='test';t5k=man.t5k||'';startP=man.startFrom??(man.w+1);
+    lastWhy=`Ritmi calibrati dal tuo 5 km in ${t5k}.`;
+  }else if(store.vdot&&isFinite(store.vdot)&&!hasAnyWeekTest()){
+    v=store.vdot;src='test';t5k=store.t5k||'';
+  }
+  for(let p=startP;p<w;p++){
+    const b=`w${p+1}.q`;
+    const wt=parseT(store[b+'.t5k'])||(p===0?parseT(store.t5k1):null)||(p===7?parseT(store.t5k8):null);
+    if(wt){
+      const raw=store[b+'.t5k']||(p===0?store.t5k1:store.t5k8)||fmtDur(wt);
+      v=Math.round(vdotOf(wt)*10)/10;src='test';t5k=String(raw).trim();
+      sinceTest=0;autoGain=0;badStreak=0;lastDelta=0;
+      lastWhy=`Ritmi ricalibrati dal test 5 km in ${t5k}.`;
+      continue;
+    }
+    const type=store[b+'.type'];
+    if(type==='T'||type==='I'){
+      const N=pnum(store[b+'.n'])||(type==='T'?3:4);
+      const reps=pnum(store[b+'.reps']),rpe=pnum(store[b+'.rpe']),actSec=parsePace(store[b+'.pace']);
+      if(reps===null&&rpe===null&&actSec===null&&!isDone(p,'q'))continue;
+      sinceTest++;
+      const f=type==='T'?.88:.975, tgtSec=paceSec(f,v);
+      const closed=reps!==null&&reps>=N;
+      const lbl=type==='T'?'3 × 8′ (Soglia)':'4 × 4′ (VO2max)';
+      const fastEnough=actSec===null||actSec<=tgtSec+3;
+      const upRpe=closed&&rpe!==null&&rpe<=7&&fastEnough;
+      const upPace=closed&&actSec!==null&&actSec<=tgtSec-8&&(rpe===null||rpe<=8);
+      if(upRpe||upPace){
+        let inc=0.8;
+        if(actSec!==null&&actSec<tgtSec-5){
+          const implied=vo2(60000/actSec)/f;
+          if(implied>v)inc=Math.min(1.5,Math.max(0.8,Math.round((implied-v)*0.6*10)/10));
+        }
+        v=Math.round((v+inc)*10)/10;autoGain=Math.round((autoGain+inc)*10)/10;badStreak=0;lastDelta=inc;
+        const pStr=actSec?` a ${fmtPace(actSec)}/km`:'',rStr=rpe!==null?` con RPE ${rpe}`:'';
+        lastWhy=`La volta scorsa ${lbl}${pStr}${rStr}: ritmi aggiornati (+${num(inc)} VDOT).`;
+      }else{
+        const hard=(reps!==null&&reps<N)||rpe===10||(actSec!==null&&actSec>=tgtSec+10);
+        if(hard){
+          badStreak++;
+          if(badStreak>=2){
+            v=Math.max(25,Math.round((v-0.5)*10)/10);autoGain=Math.round((autoGain-0.5)*10)/10;badStreak=0;lastDelta=-0.5;
+            lastWhy='Due sedute tirate al limite o non chiuse: ritmi leggermente più morbidi (−0,5 VDOT).';
+          }else{
+            lastDelta=0;
+            lastWhy=`La volta scorsa ${lbl} molto tirata${rpe?' (RPE '+rpe+')':''}: mantieni questi ritmi.`;
+          }
+        }else{
+          badStreak=0;lastDelta=0;
+          lastWhy=`La volta scorsa ${lbl} chiusa bene${rpe?' (RPE '+rpe+')':''}: ritmi confermati.`;
+        }
+      }
+    }else if(pnum(store[b+'.n'])&&!store[b+'.test']){
+      sinceTest++;
+    }
+  }
+  const suggestTest=sinceTest>=6||autoGain>=1.8||(src==='stima'&&sinceTest>=3);
+  return {v,src,t5k,sinceTest,autoGain,lastDelta,lastWhy,suggestTest};
+}
+const vdotNow=()=>vdotState(Math.max(0,oggi().w)+1).v;
+const Z={
+  E:{n:'Facile',z:'Z2',fc:'135–150',p:v=>pace(.74,v)+'–'+pace(.65,v),d:'parli a frasi intere',c:'var(--z1)'},
+  M:{n:'Medio',z:'Z3',fc:'151–165',p:v=>pace(.80,v),d:'ritmo sostenuto ma aerobico',c:'var(--z2)'},
+  T:{n:'Soglia',z:'Z4',fc:'166–176',p:v=>pace(.88,v),d:'duro ma controllato, lo terresti un’ora',c:'var(--z3)'},
+  I:{n:'VO2max',z:'Z5',fc:'≥177 a fine ripetuta',p:v=>pace(.975,v),d:'intenso, lo terresti 10–12 minuti',c:'var(--z4)'},
+  R:{n:'Allunghi',z:'',fc:'—',p:v=>pace(1.05,v),d:'veloce e sciolto, mai sprint',c:'var(--z5)'}
+};
+const zp=(k,v)=>`<b>${Z[k].p(v)}/km</b>`;
+function setVdotFrom(str,manual,testW){
+  const t=parseT(str);if(!t)return false;
+  const f=fmtDur(t),vd=Math.round(vdotOf(t)*10)/10;
+  store.vdot=vd;store.t5k=f;
+  if(manual){const cw=Math.max(0,oggi().w);store.vdotManual={vdot:vd,t5k:f,w:cw,startFrom:hasQLog(cw)?cw+1:cw}}
+  else if(store.vdotManual&&testW!=null&&store.vdotManual.w<=testW)delete store.vdotManual;
+  save();return true;
+}
+
+// ---------- la scheda: 5 giorni fissi, zero collisioni Mar→Mer, trazioni 2x/sett da fresco ----------
 // eq: db1 un manubrio · db2 due manubri · bar bilanciere · pack zaino · bw corpo libero · fix coppia da 3 kg
-// lv: le varianti più difficili, in ordine; si passa alla successiva quando il carico non può più salire
+// preStep: se il salto +5 kg supera il 20% del carico, consolida prima con discesa lenta (lv 1), poi sale di peso tornando a lv 0
 const EX={
+ dip:{sh:'Dip',n:'Dip alle parallele zavorrati',eq:'pack',sets:4,lo:6,hi:10,rest:90,kg0:11.5,max:19,lv:['','discesa in 3 s','discesa in 3 s + 1 s in basso'],
+  how:'Scendi finché la spalla arriva all’altezza del gomito, busto leggermente in avanti, poi spingi fino a braccia tese. Zaino da 8,5 kg + bottiglie da 1,5 L.'},
  gsq:{sh:'Goblet squat',n:'Goblet squat',eq:'db1',sets:3,lo:12,hi:20,rest:75,kg0:25,max:25,lv:['','discesa in 3 s','discesa in 3 s + 1 s in basso','ripetizioni 1½'],
   how:'Un manubrio da 25 in verticale contro il petto, mani sotto i dischi. Piedi poco più larghi delle spalle, punte un po’ in fuori: scendi tra i talloni con la schiena neutra, gomiti dentro le ginocchia, e risali spingendo con tutto il piede.'},
- pull:{sh:'Trazioni',n:'Trazioni zavorrate, presa prona',eq:'pack',sets:4,lo:5,hi:8,rest:90,kg0:11.5,lv:[''],
-  how:'Partenza a braccia distese, mento sopra la sbarra, niente slanci. Lo zaino da 8,5 kg più le bottiglie: ogni bottiglia da 1,5 L sono 1,5 kg.'},
  rdl:{sh:'Stacco rumeno',n:'Stacco rumeno con due manubri',eq:'db2',sets:4,lo:10,hi:15,rest:75,kg0:25,max:25,lv:['discesa in 3 s','discesa in 3 s + 1 s in basso','ripetizioni 1½'],
   how:'Un 25 per mano lungo le cosce, ginocchia appena flesse e ferme. Porta il bacino indietro e fai scorrere i manubri lungo le gambe finché la schiena resta neutra (di solito poco sotto il ginocchio), poi risali spingendo il bacino in avanti.'},
- dip:{sh:'Dip',n:'Dip alle parallele zavorrati',eq:'pack',sets:3,lo:6,hi:10,rest:90,kg0:11.5,lv:[''],
-  how:'Scendi finché la spalla arriva all’altezza del gomito, busto leggermente in avanti, poi spingi fino a braccia tese.'},
- row1:{sh:'Rematore 1 braccio',n:'Rematore a un braccio',eq:'db1',sets:3,lo:8,hi:12,rest:60,kg0:25,max:25,unit:'per braccio',lv:['discesa in 3 s','1 s in alto + discesa in 3 s','ripetizioni 1½'],
-  how:'Mano e ginocchio sulla panca, schiena parallela al pavimento. Tira il gomito verso l’anca, non verso la spalla.'},
- tri:{sh:'Estensioni',n:'Estensioni tricipiti a corpo libero',eq:'bw',sets:3,lo:8,hi:15,rest:60,lv:['mani sulle parallele','mani sulla panca','mani a terra (sfinge)','a terra, con lo zaino'],
-  how:'Corpo rigido come nel push-up, mani su un appoggio: scendi piegando solo i gomiti finché gli avambracci toccano l’appoggio e la fronte passa sotto le mani, poi spingi fino a braccia tese. Più l’appoggio è basso, più è duro. Discesa lenta: carica molto i gomiti.'},
- bench:{sh:'Panca',n:'Panca piana con manubri',eq:'db2',sets:4,lo:8,hi:12,rest:90,kg0:25,max:25,lv:['discesa in 3 s + 1 s sul petto','ripetizioni 1½','1½ con discesa in 3 s'],
-  how:'Scapole strette e piedi a terra. Scendi lento fino al petto, fermo 1 s, poi spingi. 1½ = scendi, risali a metà, riscendi, poi sali fino in fondo: con 25 kg è il modo di avvicinarsi al cedimento.'},
- row:{sh:'Rematore',n:'Rematore a busto flesso, due manubri',eq:'db2',sets:4,lo:8,hi:12,rest:90,kg0:25,max:25,lv:['1 s di tenuta in alto','1 s in alto + discesa in 3 s','ripetizioni 1½'],
-  how:'Busto a circa 45°, schiena neutra, ginocchia morbide. Porta i manubri verso i fianchi e tieni in alto.'},
- ohp:{sh:'Lento avanti',n:'Lento avanti con manubri, seduto',eq:'db2',sets:3,lo:8,hi:12,rest:75,kg0:15,max:25,lv:['','discesa in 3 s'],
-  start:'Prima volta: prova 15 kg per manubrio. Se superi 12 ripetizioni, la settimana dopo si sale.',
-  how:'Seduto sulla panca, schiena dritta e addome stretto. Manubri all’altezza delle spalle, spingi in alto senza inarcare la schiena e riscendi controllato.'},
- bcurl:{sh:'Curl',n:'Curl con il bilanciere',eq:'bar',sets:3,lo:8,hi:12,rest:60,kg0:16,max:60,lv:['','discesa in 3 s'],
-  start:'Prima volta: il bilanciere da solo, 16 kg.',
-  how:'In piedi, presa supina alla larghezza delle spalle, gomiti fermi ai fianchi. Niente slanci con la schiena: se serve slanciare, la serie è finita.'},
- bridge:{sh:'Ponte glutei',n:'Ponte glutei a terra, a una gamba',eq:'bw',sets:3,lo:10,hi:20,rest:60,unit:'per gamba',lv:['corpo libero','2 s di tenuta in alto','un manubrio sul bacino, 2 s in alto'],
-  how:'Sdraiato a terra, un piede vicino al gluteo, l’altra gamba piegata verso il petto. Spingi con il tallone e porta il bacino in alto finché busto e coscia sono in linea, stringi il gluteo, poi scendi senza appoggiare. Il manubrio, quando arriva, è uno di quelli del lento avanti: di traverso sul bacino, tenuto con le mani.'},
- lat:{sh:'Alzate laterali',n:'Alzate laterali',eq:'fix',sets:3,lo:15,hi:30,rest:45,lv:['','discesa in 3 s'],
-  how:'Fino all’altezza delle spalle, gomiti appena flessi, scendi in 2 s. Con 3 kg servono tante ripetizioni: arriva vicino al cedimento.'},
- chin:{sh:'Chin-up',n:'Chin-up, presa supina',eq:'pack',sets:3,lo:6,hi:10,rest:90,kg0:0,lv:[''],
-  start:'Prima volta: a corpo libero.',
-  how:'Mani alla larghezza delle spalle, palmi verso di te. Su fino al mento sopra la sbarra, discesa controllata.'},
- push:{sh:'Push-up',n:'Push-up con zaino',eq:'pack',sets:3,lo:12,hi:20,rest:75,kg0:8.5,lv:[''],
+ push:{sh:'Push-up',n:'Push-up con zaino',eq:'pack',sets:3,lo:12,hi:20,rest:75,kg0:8.5,max:19,lv:['','discesa in 3 s','discesa in 3 s + 1 s in basso'],
   start:'Prima volta: zaino da 8,5 kg. Se vai molto oltre il range, l’app aggiunge più bottiglie in una volta.',
   how:'Piedi a terra, mani poco più larghe delle spalle, corpo rigido dalla testa ai talloni. Petto fino a un pugno dal pavimento. Lo zaino ben stretto sulle spalle.'},
- rear:{sh:'Alzate',n:'Alzate posteriori + laterali',eq:'fix',sets:2,lo:15,hi:30,rest:45,unit:'+ altrettante laterali',lv:['','discesa in 3 s'],
-  how:'Prima le posteriori a busto flesso, poi in piedi, senza pausa, le laterali: contano come una serie. Scrivi le ripetizioni delle posteriori.'},
+ tri:{sh:'Estensioni',n:'Estensioni tricipiti a corpo libero',eq:'bw',sets:3,lo:8,hi:15,rest:60,lv:['mani sulle parallele','mani sulla panca','mani a terra (sfinge)','a terra, con lo zaino'],
+  how:'Corpo rigido come nel push-up, mani su un appoggio: scendi piegando solo i gomiti finché gli avambracci toccano l’appoggio e la fronte passa sotto le mani, poi spingi fino a braccia tese. Più l’appoggio è basso, più è duro. Discesa lenta: carica molto i gomiti.'},
  wheel:{sh:'Rotella',n:'Rotella addominale',eq:'bw',sets:3,lo:6,hi:12,rest:60,lv:['dalle ginocchia, a metà strada','dalle ginocchia, fino in fondo','in piedi, a metà strada','in piedi, fino in fondo'],
-  how:'Addome stretto e bacino in retroversione: fai rotolare la rotella in avanti finché la schiena resta neutra, poi torna. Se la schiena si inarca, la serie è finita.'}
+  how:'Addome stretto e bacino in retroversione: fai rotolare la rotella in avanti finché la schiena resta neutra, poi torna. Se la schiena si inarca, la serie è finita.'},
+ pull:{sh:'Trazioni',n:'Trazioni zavorrate, presa prona',eq:'pack',sets:4,lo:5,hi:8,rest:90,kg0:11.5,max:19,lv:['','discesa in 3 s','1 s in alto + discesa in 3 s'],
+  how:'Primo esercizio della seduta, da fresco. Partenza a braccia distese, mento sopra la sbarra, niente slanci. Lo zaino da 8,5 kg più le bottiglie: ogni bottiglia da 1,5 L sono 1,5 kg.'},
+ rear:{sh:'Alzate',n:'Alzate posteriori + laterali',eq:'fix',sets:3,lo:15,hi:30,rest:45,unit:'+ altrettante laterali',lv:['','discesa in 3 s'],
+  how:'Prima le posteriori a busto flesso, poi in piedi, senza pausa, le laterali: contano come una serie. Scrivi le ripetizioni delle posteriori.'},
+ row1:{sh:'Rematore 1 braccio',n:'Rematore a un braccio',eq:'db1',sets:3,lo:8,hi:12,rest:60,kg0:25,max:25,unit:'per braccio',lv:['discesa in 3 s','1 s in alto + discesa in 3 s','ripetizioni 1½'],
+  how:'Mano e ginocchio sulla panca, schiena parallela al pavimento. Tira il gomito verso l’anca, non verso la spalla.'},
+ bridge:{sh:'Ponte glutei',n:'Ponte glutei a terra, a una gamba',eq:'bw',sets:3,lo:10,hi:20,rest:60,unit:'per gamba',lv:['corpo libero','2 s di tenuta in alto','zaino sul bacino, 2 s in alto'],
+  how:'Sdraiato a terra, un piede vicino al gluteo, l’altra gamba piegata verso il petto. Spingi con il tallone finché busto e coscia sono in linea, stringi il gluteo, poi scendi senza appoggiare. Quando arrivi alla variante con carico, appoggia lo zaino sul bacino tenuto con le mani.'},
+ bench:{sh:'Panca',n:'Panca piana con manubri',eq:'db2',sets:4,lo:8,hi:12,rest:90,kg0:25,max:25,lv:['discesa in 3 s + 1 s sul petto','ripetizioni 1½','1½ con discesa in 3 s'],
+  how:'Scapole strette e piedi a terra. Scendi lento fino al petto, fermo 1 s, poi spingi. 1½ = scendi, risali a metà, riscendi, poi sali fino in fondo: con 25 kg è il modo di avvicinarsi al cedimento.'},
+ chin:{sh:'Chin-up',n:'Chin-up, presa supina',eq:'pack',sets:4,lo:7,hi:12,rest:90,kg0:0,max:19,lv:['','discesa in 3 s','1 s in alto + discesa in 3 s'],
+  start:'Seconda seduta di trazioni della settimana, a 72 ore da mercoledì. Si parte a corpo libero.',
+  how:'Mani alla larghezza delle spalle, palmi verso di te (se preferisci massima specificità sulle trazioni prone, puoi farle a presa prona a corpo libero). Su fino al mento sopra la sbarra, discesa controllata.'},
+ row:{sh:'Rematore',n:'Rematore a busto flesso, due manubri',eq:'db2',sets:4,lo:8,hi:12,rest:90,kg0:25,max:25,lv:['1 s di tenuta in alto','1 s in alto + discesa in 3 s','ripetizioni 1½'],
+  how:'Busto a circa 45°, schiena neutra, ginocchia morbide. Porta i manubri verso i fianchi e tieni in alto.'},
+ lat:{sh:'Alzate laterali',n:'Alzate laterali',eq:'fix',sets:3,lo:15,hi:30,rest:45,lv:['','discesa in 3 s'],
+  how:'Fino all’altezza delle spalle, gomiti appena flessi, scendi in 2 s. Con 3 kg servono tante ripetizioni: arriva vicino al cedimento.'},
+ ohp:{sh:'Lento avanti',n:'Lento avanti con manubri, seduto',eq:'db2',sets:3,lo:8,hi:15,rest:75,kg0:15,max:25,preStep:true,lv:['','discesa in 3 s','discesa in 3 s + 1 s in basso'],
+  start:'Prima volta: 15 kg per manubrio. Prima di saltare a 20 kg (+33%), l’app ti fa consolidare fino a 15 rip e poi con discesa in 3 s.',
+  how:'Seduto sulla panca, schiena dritta e addome stretto. Manubri all’altezza delle spalle, spingi in alto senza inarcare la schiena e riscendi controllato.'},
+ bcurl:{sh:'Curl',n:'Curl con il bilanciere',eq:'bar',sets:4,lo:8,hi:15,rest:60,kg0:16,max:60,preStep:true,lv:['','discesa in 3 s','discesa in 3 s + 1 s a metà'],
+  start:'Prima volta: il bilanciere da solo, 16 kg. Prima del salto +5 kg si passa dalla discesa lenta.',
+  how:'In piedi, presa supina alla larghezza delle spalle, gomiti fermi ai fianchi. Niente slanci con la schiena: se serve slanciare, la serie è finita.'}
 };
 const SESS={
- A:{title:'Forza A',sub:'Gambe e tirate',dur:'~50 min',warmT:'8 min',groups:[['gsq','pull'],['rdl','dip'],['row1','tri']],
-    eq:'Manubri a 25 + 25 · zaino. Nessun cambio di dischi.',
-    warm:'Bici 5 min in crescendo, 10 squat a corpo libero, 5 goblet squat leggeri, 5 trazioni scapolari.'},
- C:{title:'Forza C',sub:'Parte alta, corta',dur:'~25 min',warmT:'5 min',groups:[['chin','push'],['rear','wheel']],
-    eq:'Zaino · coppia da 3 kg · rotella. I manubri non servono.',
-    warm:'Bici 3 min, 10 circonduzioni delle braccia, 5 trazioni scapolari, 5 push-up. È il giorno dopo Forza A: se braccia e dorso sono stanchi, tieni una ripetizione di margine in più.'},
- B:{title:'Forza B',sub:'Spinta, spalle e braccia',dur:'~50 min',warmT:'8 min',groups:[['bench','row'],'PLATES',['ohp','bcurl'],['bridge','lat']],
-    eq:'Manubri a 25 + 25 → un solo cambio a metà → coppia da 3 kg.',
-    warm:'Bici 5 min, 10 circonduzioni delle braccia, 10 push-up, una serie leggera di panca da 8.'}
+ A:{title:'Forza A',sub:'Spinta, gambe e core',dur:'~48 min',warmT:'8 min',groups:[['dip','gsq'],['rdl','push'],['tri','wheel']],
+    eq:'Manubri a 25 + 25 · zaino · rotella. Nessun cambio di dischi.',
+    warm:'Bici 5 min in crescendo, 10 squat a corpo libero, 10 circonduzioni delle spalle, 5 dip leggeri o push-up.'},
+ C:{title:'Forza C',sub:'Tirata e spalle',dur:'~35 min',warmT:'6 min',groups:[['pull','rear'],['row1','bridge']],
+    eq:'Zaino · 1 manubrio da 25 · coppia da 3 kg. Nessun cambio di dischi.',
+    warm:'Bici 3 min, 10 circonduzioni delle braccia, 6 trazioni scapolari, 1 serie leggera di rematore. Martedì non hai toccato dorso né bicipiti: qui sei fresco.'},
+ B:{title:'Forza B',sub:'Parte alta completa',dur:'~52 min',warmT:'8 min',groups:[['bench','chin'],['row','lat'],'PLATES',['ohp','bcurl']],
+    eq:'Manubri a 25 + 25 → un solo cambio a metà → coppia da 3 kg e bilanciere.',
+    warm:'Bici 5 min, 10 circonduzioni delle braccia, 5 trazioni scapolari, una serie leggera di panca da 8.'}
 };
-const RISC='15 min facile + 4 allunghi';
+const RISC='12 min facile + 4 allunghi da 15–20 s';
 const PLAN=[['q'],['A'],['C'],['l'],[],['B'],[]];
 const dayOf=k=>PLAN.findIndex(p=>p.includes(k));
 const idsOf=S=>SESS[S].groups.filter(Array.isArray).flat();
@@ -384,23 +474,44 @@ const hasKg=e=>['db1','db2','bar','pack'].includes(e.eq);
 const sk=(w,S,id,i)=>`w${w+1}.${S}.${id}.${i}`;
 const ek=(w,S,id)=>`w${w+1}.${S}.${id}`;
 const doneKey=(w,k)=>`done.w${w+1}.${k}`;
+const lowKey=(w,S)=>`low.w${w+1}.${S}`;
 const isDone=(w,k)=>!!store[doneKey(w,k)];
+const isLow=(w,S)=>!!store[lowKey(w,S)];
 
-
-// ---------- il motore della progressione ----------
+// ---------- il motore della progressione forza ----------
+const workingKg=ks=>{const s=ks.slice().sort((a,b)=>a-b);return s[Math.floor((s.length-1)/2)]};
+// Retrocompatibilità: cerca prima nella seduta attuale, poi nelle altre (per lo storico pre-riorganizzazione)
 function logOf(w,id){
-  const e=EX[id],S=e.s,sets=[];
-  for(let i=1;i<=8;i++){const b=sk(w,S,id,i),r=parseInt(store[b+'.r'],10);if(!isNaN(r)&&r>=0)sets.push({r,kg:kgOf(store[b+'.kg'])})}
-  if(!sets.length)return null;
-  const b=ek(w,S,id), ks=sets.map(s=>s.kg).filter(v=>v!==null);
-  const kg=hasKg(e)?(ks.length?Math.max(...ks):e.kg0):null;
-  const lvs=store[b+'.lv'], lv=lvs!=null&&lvs!==''?Math.min(Math.max(0,+lvs||0),e.lv.length-1):0;
-  const rir=store[b+'.rir']!=null&&store[b+'.rir']!==''?+store[b+'.rir']:null;
-  return {w,sets,kg,lv,rir,dl:!!store[b+'.dl']};
+  const e=EX[id], ord=[e.s,...['A','B','C'].filter(s=>s!==e.s)];
+  for(const S of ord){
+    const sets=[];
+    for(let i=1;i<=8;i++){const b=sk(w,S,id,i),r=parseInt(store[b+'.r'],10);if(!isNaN(r)&&r>=0)sets.push({r,kg:kgOf(store[b+'.kg'])})}
+    if(!sets.length)continue;
+    const b=ek(w,S,id), ks=sets.map(s=>s.kg).filter(v=>v!==null);
+    const kg=hasKg(e)?(ks.length?workingKg(ks):e.kg0):null;
+    const lvs=store[b+'.lv'], lv=lvs!=null&&lvs!==''?Math.min(Math.max(0,+lvs||0),e.lv.length-1):0;
+    const rir=store[b+'.rir']!=null&&store[b+'.rir']!==''?+store[b+'.rir']:null;
+    return {w,S,sets,kg,lv,rir,dl:!!store[b+'.dl']};
+  }
+  return null;
 }
 function history(id,w){const H=[];for(let p=w-1;p>=0&&H.length<8;p--){const l=logOf(p,id);if(l)H.push(l)}return H}
 const fill=(n,v)=>Array(n).fill(v);
-const TAG={start:['new','Nuovo'],reps:['','+1 rip'],confirm:['','Conferma'],deload:['dl','Leggera'],down:['dl','−1 passo']};
+const TAG={start:['new','Nuovo'],reps:['','+rip'],confirm:['','Conferma'],deload:['dl','Leggera'],down:['dl','−1 passo']};
+
+// Distribuisce un budget realistico di ripetizioni in più (riempiendo prima le serie rimaste indietro)
+function addReps(cur,hi,budget){
+  const out=cur.map(r=>Math.min(hi,r));
+  let left=budget;
+  while(left>0){
+    const below=out.map((r,i)=>({r,i})).filter(x=>x.r<hi);
+    if(!below.length)break;
+    const mn=Math.min(...below.map(x=>x.r));
+    out[below.find(x=>x.r===mn).i]++;
+    left--;
+  }
+  return out;
+}
 
 // cosa fare questa settimana, dato il diario delle settimane prima
 function prescribe(id,w,low){
@@ -410,8 +521,9 @@ function prescribe(id,w,low){
   if(H.length){
     const L=Hn[0]||H[0];
     px.kg=L.kg;px.lv=L.lv;px.last=H[0];
-    // chiuso = tutte le serie al massimo del range (nelle prime due settimane il vecchio programma aveva una serie in meno)
-    const top=x=>x&&x.sets.length>=(x.w<2?Math.max(1,n-1):n)&&x.sets.slice(0,n).every(s=>s.r>=e.hi);
+    // chiuso = tutte le serie al massimo del range (tollera una serie in meno nei vecchi diari w1-w2 o su esercizi passati da 3 a 4 serie)
+    const minN=L.w<2?Math.max(1,n-1):n;
+    const top=x=>x&&x.sets.length>=minN&&x.sets.slice(0,n).every(s=>s.r>=e.hi);
     const minR=x=>Math.min(...x.sets.slice(0,n).map(s=>s.r));
     const same=(a,b)=>!!a&&!!b&&a.kg===b.kg&&a.lv===b.lv;
     const full=x=>x&&x.sets.length>=n;
@@ -419,19 +531,25 @@ function prescribe(id,w,low){
     const under=x=>x&&x.sets.slice(0,n).every(s=>s.r<e.lo-1);
     if(top(L)){
       const P=Hn[1];
-      // si sale con margine 2+, con 2 ripetizioni oltre il range (il margine c'era), o al secondo range chiuso di fila
-      if((L.rir!==null&&L.rir>=2)||minR(L)>=e.hi+2||(same(P,L)&&top(P)))stepUp(e,L,px,mid);
-      else{px.reps=fill(n,e.hi);px.kind='confirm';px.why=`Range chiuso, ma al limite${L.rir===null?' (o margine non segnato)':''}: questa settimana lo confermi, poi si sale.`}
+      // si sale con margine 1+, con almeno +1 oltre il range, o al secondo range chiuso di fila
+      if((L.rir!==null&&L.rir>=1)||minR(L)>=e.hi+1||(same(P,L)&&top(P)))stepUp(e,L,px,mid);
+      else{px.reps=fill(n,e.hi);px.kind='confirm';px.why=`Range chiuso a cedimento${L.rir===null?' (o margine non segnato)':''}: confermalo con margine 1+, poi si sale.`}
     }else{
       const [a,b,c]=Hn, recentDl=H.slice(0,3).some(h=>h.dl);
       if(!recentDl&&same(a,b)&&same(b,c)&&full(a)&&full(b)&&full(c)&&tot(a)<=tot(b)&&tot(b)<=tot(c)){
-        px.sets=n-1;px.reps=fill(n-1,e.lo);px.kind='deload';
+        px.sets=Math.max(1,n-1);px.reps=fill(px.sets,e.lo);px.kind='deload';
         px.why='Due settimane senza progressi: settimana leggera. Una serie in meno, stesso carico, lasci 3 ripetizioni di margine. Poi si riparte.';
       }else if(same(a,b)&&under(a)&&under(b)&&stepDown(e,L,px)){
         px.reps=fill(n,e.lo);px.kind='down';
       }else{
-        px.reps=Array.from({length:n},(_,i)=>{const s=L.sets[i]||L.sets[L.sets.length-1];return Math.min(e.hi,s.r+1)});
-        px.kind='reps';px.why='Stesso carico: una ripetizione in più nelle serie sotto il massimo del range.';
+        const cur=Array.from({length:n},(_,i)=>(L.sets[i]||L.sets[L.sets.length-1]).r);
+        // progressione realistica: +2 rip totali sui range pesanti (<=12), +3 su 15, +1/serie su >=20 o se RIR era 3+
+        const budget=(L.rir!==null&&L.rir>=3)?n:(e.hi<=12?Math.min(n,2):e.hi<=15?Math.min(n,3):n);
+        px.reps=addReps(cur,e.hi,budget);
+        const added=px.reps.reduce((t,r,i)=>t+Math.max(0,r-cur[i]),0);
+        px.kind='reps';
+        px.tag=added>0?`+${added} rip`:'Stesso';
+        px.why=added>0?`Stesso carico: +${added} ripetizion${added===1?'e':'i'} total${added===1?'e':'i'} distribuite sulle serie.`:'Stesso obiettivo della volta scorsa.';
       }
     }
   }
@@ -441,33 +559,48 @@ function prescribe(id,w,low){
 function stepUp(e,L,px,mid){
   const n=e.sets, set=v=>{px.reps=fill(n,v)};
   if((e.eq==='db1'||e.eq==='db2'||e.eq==='bar')&&L.kg+5<=e.max){
-    const p=5/L.kg;px.kg=L.kg+5;set(p>.1?e.lo:mid);px.kind='up';px.tag='+5 kg';
-    px.why=`${e.eq==='db2'?'+5 kg per manubrio':'+5 kg'}: è il ${Math.round(p*100)}% in più, quindi riparti ${p>.1?'dal fondo':'dal centro'} del range.`;return;
+    const p=5/L.kg;
+    // se il salto +5 kg supera il 20% (es. ohp 15→20, bcurl 16→21), consolida prima con discesa lenta (lv 1), poi salta a lv 0
+    if(e.preStep&&p>0.20&&L.lv===0&&e.lv.length>1){
+      px.kg=L.kg;px.lv=1;set(mid);px.kind='up';px.tag='Tempo 3 s';
+      px.why=`Il salto di +5 kg vale il +${Math.round(p*100)}%: prima consolidi ${num(L.kg)} kg con ${e.lv[1]}, poi passi a ${num(L.kg+5)} kg.`;return;
+    }
+    px.kg=L.kg+5;px.lv=0;set(p>.1?e.lo:mid);px.kind='up';px.tag='+5 kg';
+    px.why=`${e.eq==='db2'?'+5 kg per manubrio':'+5 kg'} (${num(L.kg)} → ${num(px.kg)} kg): riparti ${p>.1?'dal fondo':'dal centro'} del range${L.lv>0?' a velocità normale':''}.`;return;
   }
-  if(e.eq==='pack'){
+  if(e.eq==='pack'&&L.kg<(e.max||99)){
     const ex=Math.min(...L.sets.slice(0,n).map(s=>s.r))-e.hi;
     const steps=ex>=3?Math.min(3,1+Math.floor(ex/3)):1;
-    const inc=L.kg<8.5?8.5-L.kg+1.5*(steps-1):1.5*steps, p=inc/(BW+L.kg);
-    px.kg=Math.round((L.kg+inc)*10)/10;set(p>.1?e.lo:mid);px.kind='up';px.tag=`+${num(inc)} kg`;
-    px.why=L.kg<8.5?`Si passa allo zaino: ${num(px.kg)} kg. Riparti dal fondo del range.`
-      :steps>1?`Eri ${ex} ripetizioni oltre il range: ${steps} bottiglie in più in una volta (stima: circa 1 ripetizione ogni 3% di carico).`
-      :'Una bottiglia in più nello zaino (+1,5 kg).';
-    return;
+    const rawInc=L.kg<8.5?8.5-L.kg+1.5*(steps-1):1.5*steps;
+    const targetKg=Math.min(e.max||99,Math.round((L.kg+rawInc)*10)/10);
+    const inc=Math.round((targetKg-L.kg)*10)/10;
+    if(inc>0){
+      const p=inc/(BW+L.kg);
+      px.kg=targetKg;set(p>.1?e.lo:mid);px.kind='up';px.tag=`+${num(inc)} kg`;
+      px.why=L.kg<8.5?`Si passa allo zaino: ${num(px.kg)} kg. Riparti dal fondo del range.`
+        :steps>1?`Eri ${ex} ripetizioni oltre il range: +${num(inc)} kg nello zaino in una volta (circa 1 rip ogni 3% di carico).`
+        :'Una bottiglia in più nello zaino (+1,5 kg).';
+      return;
+    }
   }
   if(px.lv<e.lv.length-1){
     px.lv++;set(e.lo);px.kind='up';px.tag='Più difficile';
-    px.why=`${hasKg(e)?'Il peso è al massimo: ':''}ora ${e.lv[px.lv]}. Riparti dal fondo del range.`;return;
+    px.why=`${hasKg(e)?'Carico al massimo: ':''}ora ${e.lv[px.lv]}. Riparti dal fondo del range.`;return;
   }
   px.reps=fill(n,e.hi);px.kind='max';px.tag='Al massimo';
   px.why='Hai finito le progressioni con questa attrezzatura: tieni il carico e porta l’ultima serie a 1 ripetizione dal cedimento.';
 }
 function stepDown(e,L,px){
+  if(L.lv>0){px.lv=L.lv-1;px.tag='Più facile';px.why='Due settimane sotto il range: torni alla variante precedente, poi si risale.';return true}
   if((e.eq==='db1'||e.eq==='db2'||e.eq==='bar')&&L.kg-5>=(e.eq==='bar'?16:5)){px.kg=L.kg-5;px.tag='−5 kg';px.why='Due settimane sotto il range: 5 kg in meno, poi si risale.';return true}
-  if(e.eq==='pack'&&L.kg>=1.5){px.kg=Math.round((L.kg-1.5)*10)/10;px.tag='−1,5 kg';px.why='Due settimane sotto il range: una bottiglia in meno, poi si risale.';return true}
-  if(!hasKg(e)&&L.lv>0){px.lv=L.lv-1;px.tag='Più facile';px.why='Due settimane sotto il range: la variante precedente, poi si risale.';return true}
+  if(e.eq==='pack'&&L.kg>0){
+    if(L.kg<=8.5&&e.kg0===0){px.kg=0;px.tag='Corpo libero';px.why='Due settimane sotto il range: torni a corpo libero, poi si risale.';return true}
+    if(L.kg>=10){px.kg=Math.round((L.kg-1.5)*10)/10;px.tag='−1,5 kg';px.why='Due settimane sotto il range: una bottiglia in meno, poi si risale.';return true}
+  }
   return false;
 }
-const pxOf=(w,id)=>prescribe(id,w,false);
+const pxOf=(w,id)=>prescribe(id,w,isLow(w,EX[id].s));
+const pxNorm=(w,id)=>prescribe(id,w,false);
 function loadLabel(e,px){
   const lv=e.lv[px.lv]||'';let a='';
   if(e.eq==='db1')a=`1 manubrio · ${num(px.kg)} kg`;
@@ -478,19 +611,40 @@ function loadLabel(e,px){
   return [a,lv].filter(Boolean).join(' · ');
 }
 const goalTxt=px=>px.reps.every(v=>v===px.reps[0])?`${px.sets} × ${px.reps[0]}`:px.reps.join(' · ');
-function tagOf(px){return px.kind==='up'||px.kind==='max'?[px.kind==='up'?'up':'',px.tag]:px.kind==='down'?['dl',px.tag]:TAG[px.kind]}
+function tagOf(px){
+  if(px.kind==='up'||px.kind==='max')return [px.kind==='up'?'up':'',px.tag];
+  if(px.kind==='down')return ['dl',px.tag];
+  if(px.kind==='reps')return ['',px.tag||'+rip'];
+  return TAG[px.kind];
+}
 
-// ---------- corsa: stessa seduta, progressione per regola ----------
-function qPlan(w){
-  for(let p=w-1;p>=0;p--){const b=`w${p+1}.q`;
-    if(store[b+'.test'])return {N:4,test:false,why:'Dopo il test si riparte da 4 ripetute, con i ritmi nuovi.'};
-    const n=pnum(store[b+'.n']),r=pnum(store[b+'.reps']);
-    if(n){
-      if(r!==null&&r>=n)return n>=6?{N:6,test:true,why:'Hai chiuso 6 × 4 min al ritmo: questa settimana il test dei 5 km aggiorna i ritmi.'}:{N:n+1,test:false,why:`La volta scorsa ${n} su ${n} al ritmo: una ripetuta in più.`};
-      return {N:n,test:false,why:r===null?'Stesse ripetute della volta scorsa.':`La volta scorsa ${r} su ${n} al ritmo: stesse ripetute.`};
-    }
+// ---------- corsa: qualità alternata Soglia/VO2max + passo/RPE · base aerobica 50–60 min ----------
+function qTypeFor(w){
+  const b=`w${w+1}.q`;
+  if(store[b+'.type']==='T'||store[b+'.type']==='I')return store[b+'.type'];
+  if(pnum(store[b+'.n'])&&!store[b+'.test'])return 'I'; // settimane legacy
+  let last=null;
+  const curW=Math.max(0,oggi().w);
+  for(let p=Math.min(w-1,curW);p>=0;p--){
+    const pb=`w${p+1}.q`;
+    if(store[pb+'.type']==='T'||store[pb+'.type']==='I'){last=store[pb+'.type'];break}
+    if(pnum(store[pb+'.n'])&&!store[pb+'.test']){last='I';break}
   }
-  return {N:4,test:false,why:'Si parte da 4 ripetute. Quando le chiudi tutte al ritmo, la volta dopo ne aggiungi una, fino a 6; poi il test dei 5 km.'};
+  const curType=(store[`w${curW+1}.q.type`]==='T'||store[`w${curW+1}.q.type`]==='I')?store[`w${curW+1}.q.type`]:(last==='T'?'I':'T');
+  if(w<=curW)return last==='T'?'I':'T';
+  if(store[`w${curW+1}.q.test`]){const nt=last==='T'?'I':'T';return (w-curW-1)%2===0?nt:(nt==='T'?'I':'T')}
+  return (w-curW)%2===0?curType:(curType==='T'?'I':'T');
+}
+function qPlan(w){
+  const vs=vdotState(w), b=`w${w+1}.q`;
+  if(store[b+'.test'])return {test:true,type:'test',N:1,vs,why:'Test 5 km su percorso piatto ripetibile: calibra il VDOT e tutti i ritmi dell’app.'};
+  const type=qTypeFor(w);
+  const legN=!store[b+'.type']?pnum(store[b+'.n']):null;
+  const N=legN||(type==='T'?3:4);
+  const defWhy=type==='T'
+    ?'Soglia (Z4): 3 × 8 min controllati, lo stimolo più redditizio per scendere sui 10 km.'
+    :'VO2max (Z5): 4 × 4 min al ritmo I. Serie fisse: quando è controllato (RPE ≤ 7), sale il passo.';
+  return {test:false,type,N,vs,why:vs.lastWhy||defWhy,legacy:!!legN};
 }
 function maxKm30(w,d){
   const ref=dataDi(w,d);let m=0;
@@ -499,24 +653,40 @@ function maxKm30(w,d){
   return m;
 }
 function lPlan(w){
-  let M=60,why='Si parte da 60 min: ogni settimana 5 min in più, fino a 90.';
-  for(let p=w-1;p>=0;p--){const b=`w${p+1}.l`,pres=pnum(store[b+'.pres']);
-    if(!pres)continue;
-    const min=parseDur(store[b+'.min'])??(store[`done.w${p+1}.l`]?pres:null);
-    if(min===null){M=pres;why='Durata della volta scorsa non registrata: stessa durata.'}
-    else if(min>=pres-1){M=Math.min(90,pres+5);why=M===pres?'Sei a 90 min: il lungo resta qui.':'Fatto per intero la volta scorsa: +5 min.'}
-    else{M=pres;why='La volta scorsa più corto del previsto: stessa durata.'}
+  const vs=vdotState(w), b=`w${w+1}.l`;
+  const q=qPlan(w);
+  const savedMode=store[b+'.mode'];
+  const mode=savedMode==='easy'||savedMode==='prog'?savedMode:(q.type==='I'?'prog':'easy');
+  let M=50,why='Base aerobica compatta: si sale di 5 min fino a 60 min. Per i 10 km conta l’efficienza, non correre 90 min.';
+  for(let p=w-1;p>=0;p--){
+    const pb=`w${p+1}.l`,pres=pnum(store[pb+'.pres']);
+    const min=parseDur(store[pb+'.min'])??(store[`done.w${p+1}.l`]&&pres?pres:null);
+    if(!pres&&min===null)continue;
+    const base=pres||Math.round(min);
+    if(min===null){M=Math.min(60,Math.max(50,base));why='Durata della volta scorsa non registrata: stessa durata.'}
+    else if(min>=base-1){M=Math.min(60,Math.max(50,base+5));why=M===60?'Sei al tetto dei 60 min: punta a migliorare passo a parità di FC (efficienza aerobica).':'Chiusa per intero la volta scorsa: +5 min (tetto 60).'}
+    else{M=Math.min(60,Math.max(50,base));why='La volta scorsa più corta del previsto: stessa durata.'}
     break;
   }
   const mx=maxKm30(w,dayOf('l'));
-  return {M,why,cap:mx?Math.round(mx*1.1*10)/10:null};
+  return {M,mode,vs,why,cap:mx?Math.round(mx*1.1*10)/10:null};
 }
 function snapRun(w,k){
   const b=`w${w+1}.${k}`;
-  if(k==='q'){const q=qPlan(w);if(q.test){store[b+'.test']=1;delete store[b+'.n']}else{store[b+'.n']=String(q.N);delete store[b+'.test']}}
-  else store[b+'.pres']=String(lPlan(w).M);
+  if(k==='q'){
+    if(store[b+'.test'])return;
+    const q=qPlan(w);
+    store[b+'.type']=q.type;store[b+'.n']=String(q.N);
+  }else{
+    const l=lPlan(w);
+    store[b+'.pres']=String(l.M);store[b+'.mode']=l.mode;
+  }
 }
-function runTitle(w,k){if(k==='q'){const q=qPlan(w);return q.test?'Test 5 km':`Ripetute ${q.N} × 4 min`}return `Lungo ${lPlan(w).M} min`}
+function runTitle(w,k){
+  if(k==='q'){const q=qPlan(w);if(q.test)return 'Test 5 km';return q.type==='T'?`Soglia ${q.N} × 8 min`:`VO2max ${q.N} × 4 min`}
+  const l=lPlan(w);
+  return l.mode==='prog'?`Progressivo ${l.M} min`:`Facile ${l.M} min + allunghi`;
+}
 function titleOf(w,k){return SESS[k]?`${SESS[k].title} · ${SESS[k].sub.toLowerCase()}`:runTitle(w,k)}
 
 // ---------- viste: una seduta di forza ----------
@@ -553,12 +723,13 @@ function platesHTML(w){
   const li=[];
   li.push(off>0?`Manubri da 25 a <b>${num(o)} kg</b>: togli ${num(off/2)} kg per lato a ciascuno.`:'Manubri: restano a 25 kg.');
   li.push(add>0?`Bilanciere a <b>${num(c)} kg</b>: metti ${num(add/2)} kg per lato${off*2>=add?', presi da quelli tolti':''}.`:'Bilanciere: resta a 16 kg.');
-  li.push('A fine seduta rimonta i manubri a 25: martedì si riparte da lì.');
-  return `<div class="plates"><b>Cambio dischi · una volta sola</b><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+  li.push('A fine seduta rimonta i manubri a 25: martedì e mercoledì non tocchi più i dischi.');
+  return `<div class="plates"><b>Cambio dischi · unico della settimana</b><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
 function strBody(w,S){
-  const m=SESS[S];let bi=0;
+  const m=SESS[S], low=isLow(w,S);let bi=0;
   let h=`<details class="note"><summary><span><b>Riscaldamento</b> <span class="muted">· ${m.warmT}</span></span></summary><p>${m.warm}</p><p>${m.eq}</p></details>`;
+  h+=`<button class="tog${low?' on':''}" data-low="${w}|${S}" aria-pressed="${low}"><span><b>Giornata no (−1 serie)</b><small>${low?'Attiva: volume ridotto del 25%, stesso carico':'Sonno scarso o stress? Riduci 1 serie per esercizio'}</small></span><span class="sw"></span></button>`;
   m.groups.forEach(g=>{
     if(g==='PLATES'){h+=platesHTML(w);return}
     bi++;const [a,b]=g.map(x=>EX[x].sh),n=Math.max(...g.map(x=>pxOf(w,x).sets));
@@ -573,25 +744,60 @@ function nextWeekHTML(w,S){
 }
 
 // ---------- viste: una corsa ----------
-function zoneRows(zs){return `<div class="card">${zs.map(z=>`<div class="zrow"><i style="background:${Z[z].c}"></i><div class="zt"><span>${Z[z].n}</span><small>${z==='E'?'comanda la FC · '+Z[z].fc:z==='R'?Z[z].d:'comanda il ritmo · FC '+Z[z].fc}</small></div><b>${Z[z].p()}<small>/km</small></b></div>`).join('')}</div>`}
+function zoneRows(zs,v){return `<div class="card">${zs.map(z=>`<div class="zrow"><i style="background:${Z[z].c}"></i><div class="zt"><span>${Z[z].n}${Z[z].z?' · '+Z[z].z:''}</span><small>${z==='E'?'comanda la FC · '+Z[z].fc:z==='R'?Z[z].d:'comanda il ritmo · FC '+Z[z].fc}</small></div><b>${Z[z].p(v)}<small>/km</small></b></div>`).join('')}</div>`}
 function stepsHTML(st){return `<div class="card"><ol class="steps">${st.map(([a,b])=>`<li><small>${a}</small><span>${b}</span></li>`).join('')}</ol></div>`}
 const tin=(k,ph)=>`<input class="f" data-k="${k}" data-time placeholder="${ph}" inputmode="decimal" value="${esc(store[k])}">`;
-function paceTxt(b){const t=parseDur(store[b+'.min']),km=pnum(store[b+'.km']);
-  return t&&km?`Passo medio <b>${fmtDur(t/km)}/km</b> su ${num(km)} km.`:'Per il tempo bastano le cifre: 6105 diventa 61:05. Con tempo e km calcolo il passo medio.'}
+const pin=(k,ph)=>`<input class="f" data-k="${k}" data-pace-in placeholder="${ph}" inputmode="decimal" value="${esc(store[k])}">`;
 const inp=(k,ph,mode,cls='')=>`<input class="f ${cls}" data-k="${k}" placeholder="${ph}" inputmode="${mode}" value="${esc(store[k])}">`;
+function efOf(min,km,fc){return min&&km&&fc&&fc>=90&&fc<=210?(km*1000/min)/fc:null}
+function paceTxt(b){
+  const t=parseDur(store[b+'.min']),km=pnum(store[b+'.km']),fc=pnum(store[b+'.fc']);
+  if(t&&km){
+    const ef=efOf(t,km,fc);
+    return `Passo medio <b>${fmtDur(t/km)}/km</b> su ${num(km)} km${ef?` · efficienza aerobica <b>${num(ef)}</b>`:''}.`;
+  }
+  return 'Per il tempo bastano le cifre: 5505 diventa 55:05. Con tempo, km e FC calcolo passo ed efficienza aerobica.';
+}
+function nextRunHTML(w,k){
+  if(k==='q'){
+    const nq=qPlan(w+1), v=nq.vs.v;
+    const d=nq.vs.lastDelta, tag=d>0?`<span class="tag up">+${num(d)} VDOT</span>`:d<0?`<span class="tag dl">${num(d)} VDOT</span>`:`<span class="tag">VDOT ${num(v.toFixed(1))}</span>`;
+    const det=nq.test?`5 km a tutta su percorso piatto · VDOT attuale ${num(v.toFixed(1))}`:`Ritmo target ${Z[nq.type==='T'?'T':'I'].p(v)}/km · VDOT ${num(v.toFixed(1))}`;
+    return `<div class="sec">Prossimo lunedì</div><div class="list"><div class="row"><div class="rt"><b>${runTitle(w+1,'q')}</b><small>${det}</small></div>${tag}</div></div><p class="foot">${nq.why}</p>`;
+  }
+  const nl=lPlan(w+1);
+  return `<div class="sec">Prossimo giovedì</div><div class="list"><div class="row"><div class="rt"><b>${runTitle(w+1,'l')}</b><small>Zona facile ${Z.E.p(nl.vs.v)}/km${nl.mode==='prog'?' · finale Medio '+Z.M.p(nl.vs.v)+'/km':' · +4 allunghi'}</small></div></div></div><p class="foot">${nl.why}</p>`;
+}
 function runBody(w,k){
   const b=`w${w+1}.${k}`,why=t=>`<p class="lead">${t}</p>`;
   if(k==='q'){
-    const q=qPlan(w);
-    if(q.test)return why(q.why)+stepsHTML([['Riscaldamento',RISC],['Test','5 km a tutta, su un percorso piatto che puoi ripetere. Il primo km non più veloce del secondo: finisci in crescendo.'],['Defaticamento','10 min molto facile']])+
-      `<div class="sec">Com’è andata</div><div class="card"><div class="grid2"><label class="full">Tempo sui 5 km${tin(b+'.t5k','26:30')}</label><label>km totali${inp(b+'.km','km','decimal')}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label></div><p class="why">Il tempo aggiorna i ritmi di tutta l’app. Bastano le cifre: 2630 diventa 26:30.</p></div>`;
-    const rv=store[b+'.reps'];
-    return why(q.why)+zoneRows(['I','E','R'])+stepsHTML([['Riscaldamento',RISC],['Ripetute',`<b>${q.N} × 4 min</b> a ${zp('I')} · recupero 3 min corricchiando`],['Defaticamento','10 min molto facile']])+
-      `<div class="sec">Com’è andata</div><div class="card"><div class="rir stack" style="margin-top:0"><span>Quante ripetute hai chiuso al ritmo?</span><div class="seg">${Array.from({length:q.N+1},(_,v)=>`<button class="${rv!=null&&rv!==''&&+rv===v?'on':''}" data-qr="${w}|${v}">${v}</button>`).join('')}</div></div>
-      <div class="grid2"><label>km${inp(b+'.km','km','decimal')}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label><label class="full">Note${inp(b+'.note','sensazioni','text','l')}</label></div></div>`;
+    const q=qPlan(w), v=q.vs.v;
+    if(q.test)return why(q.why)+
+      `<button class="pill-link" data-qtest="${w}">← Torna alle ripetute</button>`+
+      stepsHTML([['Riscaldamento',RISC],['Test','5 km a tutta, su un percorso piatto che puoi ripetere. Il primo km non più veloce del secondo: finisci in crescendo.'],['Defaticamento','8–10 min molto facile']])+
+      `<div class="sec">Com’è andata</div><div class="card"><div class="grid2"><label class="full">Tempo sui 5 km${tin(b+'.t5k','24:30')}</label><label>km totali${inp(b+'.km','km','decimal')}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label></div><p class="why">Il tempo aggiorna il VDOT e i ritmi di tutta l’app. Bastano le cifre: 2430 diventa 24:30.</p></div>`;
+    const rv=store[b+'.reps'], rpe=store[b+'.rpe'], zKey=q.type==='T'?'T':'I', tgt=Z[zKey].p(v);
+    const workTxt=q.type==='T'
+      ?`<b>${q.N} × 8 min</b> a ${zp('T',v)} · recupero 2 min corricchiando`
+      :`<b>${q.N} × 4 min</b> a ${zp('I',v)} · recupero 3 min corricchiando`;
+    const sug=q.vs.suggestTest
+      ?`<div class="note info"><b>Calibrazione ritmi:</b> ${q.vs.src==='stima'?'stai ancora usando il VDOT stimato':'sono passate '+q.vs.sinceTest+' sedute dall’ultimo test'}. Quando ti senti fresco puoi fare un Test 5 km.<div style="margin-top:8px"><button class="pill-link" style="margin:0" data-qtest="${w}">Passa al Test 5 km oggi</button></div></div>`
+      :`<button class="pill-link" data-qtest="${w}">Vuoi calibrare i ritmi? Fai il Test 5 km</button>`;
+    return why(q.why)+sug+zoneRows([zKey,'E','R'],v)+stepsHTML([['Riscaldamento',RISC],[q.type==='T'?'Soglia (Z4)':'Ripetute VO2max (Z5)',workTxt],['Defaticamento','8 min molto facile']])+
+      `<div class="sec">Com’è andata</div><div class="card">
+       <div class="rir stack" style="margin-top:0"><span>Quante ripetute hai chiuso?</span><div class="seg">${Array.from({length:q.N+1},(_,val)=>`<button class="${rv!=null&&rv!==''&&+rv===val?'on':''}" data-qr="${w}|${val}">${val}</button>`).join('')}</div></div>
+       <div class="rir stack" style="margin-top:14px"><span>Sforzo percepito (RPE)</span><div class="seg">${[6,7,8,9,10].map(val=>`<button class="${rpe!=null&&rpe!==''&&+rpe===val?'on':''}" data-qrpe="${w}|${val}">${val}</button>`).join('')}</div></div>
+       <p class="rpe-hint"><b>6–7</b> controllato (l’app alza il ritmo) · <b>8–9</b> duro giusto (conferma) · <b>10</b> al limite</p>
+       <div class="grid2"><label>Passo medio rip.${pin(b+'.pace',tgt)}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label><label>km totali${inp(b+'.km','km','decimal')}</label><label>Note${inp(b+'.note','sensazioni','text','l')}</label></div>
+       <p class="why">Per il passo bastano 3 cifre: 455 diventa 4:55/km. Target di oggi: <b>${tgt}/km</b>.</p></div>`;
   }
-  const l=lPlan(w);
-  return why(l.why)+zoneRows(['E'])+stepsHTML([['Corsa',`<b>${l.M} min</b> in zona facile, ${zp('E')}. Se la FC supera 150, rallenta anche se il ritmo sembra ridicolo.`]])+
+  const l=lPlan(w), v=l.vs.v;
+  const steps=l.mode==='prog'
+    ?[['Prima parte',`<b>${l.M-15} min</b> in zona facile, ${zp('E',v)}. Se la FC supera 150, rallenta.`],
+      ['Finale progressivo',`<b>15 min</b> a ritmo Medio, ${zp('M',v)} (FC 151–165). Se sei stanco, resta in Z2 fino alla fine.`]]
+    :[['Corsa aerobica',`<b>${l.M} min</b> in zona facile, ${zp('E',v)}. Comanda la FC: se supera 150, rallenta.`],
+      ['Allunghi finali',`<b>4 × 20 s</b> veloci e sciolti (${zp('R',v)}), 40 s camminando tra uno e l’altro. Mai sprint.`]];
+  return why(l.why)+zoneRows(l.mode==='prog'?['E','M']:['E','R'],v)+stepsHTML(steps)+
     (l.cap?`<div class="note warn">Non oltre <b>${num(l.cap)} km</b>: il 10% in più della corsa più lunga degli ultimi 30 giorni. Se ci arrivi prima del tempo, ti fermi.</div>`:'')+
     `<div class="sec">Com’è andata</div><div class="card"><div class="grid2"><label>Tempo${tin(b+'.min',l.M+':00')}</label><label>km${inp(b+'.km','km','decimal')}</label><label>FC media${inp(b+'.fc','bpm','numeric')}</label><label>Note${inp(b+'.note','—','text','l')}</label></div><p class="why" data-pace="${b}">${paceTxt(b)}</p></div>`;
 }
@@ -613,9 +819,13 @@ function dayHTML(w,d,fromWeek){
   let h=back;
   if(SESS[k]){const m=SESS[k],p=progress(w,k);
     h+=`<header class="hd"><div class="eb">${eb}</div><h1>${m.title}</h1><p class="sub">${m.sub} · ${m.dur} · <span data-prog="${w}|${k}">${p.done} di ${p.tot} serie</span></p><div class="bar"><i data-bar="${w}|${k}" style="width:${p.tot?p.done/p.tot*100:0}%"></i></div></header>`+strBody(w,k);
-  }else h+=`<header class="hd"><div class="eb">${eb}</div><h1>${runTitle(w,k)}</h1><p class="sub">${k==='q'?'Corsa · qualità · ~50 min':'Corsa · lungo facile'}</p></header>`+runBody(w,k);
+  }else{
+    const sub=k==='q'?(qPlan(w).test?'Corsa · test calibrazione · ~45 min':'Corsa · qualità · ~48 min'):'Corsa · base aerobica · 50–60 min';
+    h+=`<header class="hd"><div class="eb">${eb}</div><h1>${runTitle(w,k)}</h1><p class="sub">${sub}</p></header>`+runBody(w,k);
+  }
   h+=`<button class="btn ${done?'done':''}" data-done="${w}|${k}">${done?ICON.check+'Seduta fatta · tocca per annullare':'Concludi la seduta'}</button>`;
   if(done&&SESS[k])h+=nextWeekHTML(w,k);
+  if(!SESS[k]&&(done||store[`w${w+1}.${k}.rpe`]||store[`w${w+1}.${k}.pace`]||store[`w${w+1}.${k}.t5k`]||store[`w${w+1}.${k}.min`]))h+=nextRunHTML(w,k);
   if(isT)h+=nextCard(w,d)+exportReminder();
   return h;
 }
@@ -636,7 +846,7 @@ function weekView(w){
     if(!ks.length)return `<div class="row rest ${isT?'today':''}">${dt}<span class="rt"><b>Riposo</b></span></div>`;
     const k=ks[0],dn=isDone(w,k);tot++;if(dn)y++;
     const color=SESS[k]?`var(--${k})`:'var(--run)';
-    const sub=SESS[k]?`${SESS[k].sub} · ${idsOf(k).length} esercizi`:k==='q'?'Corsa · qualità':'Corsa · facile';
+    const sub=SESS[k]?`${SESS[k].sub} · ${idsOf(k).length} esercizi`:k==='q'?'Corsa · qualità':'Corsa · base aerobica';
     const st=dn?`<span class="st ok">Fatta</span>`:isT?`<span class="st" style="color:var(--accent);font-weight:650">Oggi</span>`:past?`<span class="st">Saltata</span>`:'';
     return `<button class="row ${isT?'today':''}" data-day="${w}|${d}">${dt}<span class="rt"><b><i class="dot" style="background:${color}"></i>${SESS[k]?SESS[k].title:runTitle(w,k)}</b><small>${sub}</small></span>${st}<span class="chev">${ICON.right}</span></button>`;
   }).join('');
@@ -645,7 +855,7 @@ function weekView(w){
     <div class="navs"><button class="rb" data-w="${w-1}" ${w<=0?'disabled':''} aria-label="Settimana prima">${ICON.left}</button><button class="rb" data-w="${w+1}" ${w>=t.w+1?'disabled':''} aria-label="Settimana dopo">${ICON.right}</button></div></div>
     <p class="sub">${y} di ${tot} sedute fatte${w!==t.w?` · <button data-w="${t.w}" style="color:var(--accent)">torna a oggi</button>`:''}</p></header>
    <div class="list">${rows}</div>
-   <p class="foot">La scheda è uguale ogni settimana: cambiano solo gli obiettivi, che l’app calcola dal diario. Una seduta saltata non si recupera: si riparte dalla successiva.</p>`;
+   <p class="foot">Stessi 5 giorni ogni settimana: cambiano obiettivi e ritmi in base al tuo diario. Una seduta saltata non si recupera: si riparte dalla successiva.</p>`;
 }
 
 // ---------- viste: progressi ----------
@@ -658,14 +868,14 @@ function loadOf(id,L){const e=EX[id];
   return 1}
 const epley=(kg,r)=>kg*(1+r/30);
 function strOf(id,L){const ld=loadOf(id,L),ss=L.sets.slice(0,EX[id].sets);return ss.reduce((a,s)=>a+epley(ld,s.r),0)/ss.length}
-// indice concatenato: 0% alla prima settimana; tra due settimane confrontabili cambia come la forza stimata.
-// Al cambio di variante non si sa di quanto sei salito: la linea resta piatta e riparte da lì. Le settimane leggere non contano.
+// indice concatenato: 0% alla prima settimana; al cambio di variante resta piatto e riparte da lì.
 function series(id,w){
   const pts=[];let v=100,prev=null;
   for(let p=0;p<=w;p++){const L=logOf(p,id);if(!L)continue;
     const s=strOf(id,L);let k='';
     if(prev){
       if(L.dl)k='dl';
+      else if(L.kg>prev.kg&&L.lv!==prev.lv)k='kg'; // passaggio da ponte tempo lento a +5 kg normale
       else if(L.lv!==prev.lv)k=L.lv>prev.lv?'lv':'';
       else{v=v*s/prev.s;k=L.kg>prev.kg?'kg':''}
     }
@@ -673,7 +883,6 @@ function series(id,w){
     if(!L.dl)prev={s,lv:L.lv,kg:L.kg};
   }
   return pts}
-// tendenza: confronto con due settimane prima (come la regola della settimana leggera)
 function trendOf(pts){
   const real=pts.filter(x=>x.k!=='dl');if(real.length<2)return null;
   const last=real[real.length-1],ref=real.filter(x=>x.p<=last.p-2).pop()||real[0];
@@ -687,7 +896,7 @@ function overall(w){
   return weeks.map(p=>{const vs=all.map(s=>{const q=s.filter(x=>x.p<=p).pop();return q?q.v:null}).filter(v=>v!==null);
     return {p,v:Math.exp(vs.reduce((a,v)=>a+Math.log(v),0)/vs.length),n:vs.length}})}
 
-// grafico a linea: un solo valore per settimana, tocca o scorri per leggere i punti
+// grafico a linea (inv:true inverte Y così un passo più veloce sale verso l'alto)
 let CH={},chN=0;
 function niceStep(x){if(!(x>0))return 1;const m=Math.pow(10,Math.floor(Math.log10(x))),f=x/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m}
 const MK={
@@ -700,14 +909,15 @@ const LG={kg:'più carico',lv:'variante più difficile',dl:'settimana leggera'};
 function legend(kinds){const ks=Object.keys(LG).filter(k=>kinds.includes(k));if(!ks.length)return '';
   return `<div class="lg">${ks.map(k=>`<span><svg viewBox="-8 -8 16 16">${MK[k](0,0)}</svg>${LG[k]}</span>`).join('')}</div>`}
 function chart(pts,o){
-  const id='c'+(++chN),W=320,H=o.h||150,L=40,R=12,T=12,B=24;
+  const id='c'+(++chN),W=320,H=o.h||150,L=42,R=12,T=12,B=24;
   const vs=pts.map(x=>x.v);let lo=Math.min(...vs),hi=Math.max(...vs);
   if(o.base!=null){lo=Math.min(lo,o.base);hi=Math.max(hi,o.base)}
   if(o.zero)lo=0;
   if(hi-lo<1e-6){hi+=o.pad||1;lo-=o.pad||1}
   const step=niceStep((hi-lo)/3);lo=Math.floor(lo/step+1e-9)*step;hi=Math.ceil(hi/step-1e-9)*step;
   const p0=pts[0].p,p1=pts.length>1?pts[pts.length-1].p:p0+1;
-  const X=p=>p1===p0?(L+W-R)/2:L+(p-p0)/(p1-p0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const X=p=>p1===p0?(L+W-R)/2:L+(p-p0)/(p1-p0)*(W-L-R);
+  const Y=v=>o.inv?T+(v-lo)/(hi-lo)*(H-T-B):T+(hi-v)/(hi-lo)*(H-T-B);
   pts.forEach(q=>{q.x=Math.round(X(q.p)*10)/10;q.y=Math.round(Y(q.v)*10)/10});
   let grid='';for(let v=lo;v<=hi+step/2;v+=step){const y=Y(v);
     grid+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1" ${o.base!=null&&Math.abs(v-o.base)<1e-6?'stroke-dasharray="3 3"':''}/><text x="${L-6}" y="${y+3.5}" text-anchor="end">${o.fy(v)}</text>`}
@@ -721,8 +931,8 @@ function chart(pts,o){
   const lastTip=o.hint||CH[id][CH[id].length-1].tip;
   return `<div class="chw"><div class="tip">${lastTip}</div><svg class="ch" data-ch="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'Grafico')}">${grid}${xt}${area}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><line class="xh" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-width="1" style="display:none"/>${marks}<circle class="hp" r="7" fill="none" stroke="var(--ink)" stroke-width="2" style="display:none"/></svg>${legend(pts.map(q=>q.k))}</div>`;
 }
-function mini(pts){const W=52,H=26,vs=pts.map(x=>x.v),lo=Math.min(...vs),hi=Math.max(...vs),rg=hi-lo||1;
-  const P=pts.map((q,i)=>[pts.length>1?2+i/(pts.length-1)*(W-6):W/2,pts.length>1&&hi>lo?3+(hi-q.v)/rg*(H-6):H/2]);
+function mini(pts,inv){const W=52,H=26,vs=pts.map(x=>x.v),lo=Math.min(...vs),hi=Math.max(...vs),rg=hi-lo||1;
+  const P=pts.map((q,i)=>[pts.length>1?2+i/(pts.length-1)*(W-6):W/2,pts.length>1&&hi>lo?(inv?3+(q.v-lo)/rg*(H-6):3+(hi-q.v)/rg*(H-6)):H/2]);
   const [lx,ly]=P[P.length-1];
   return `<svg class="mini" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="3" fill="var(--accent)"/></svg>`}
 function scrub(ev){
@@ -735,17 +945,15 @@ function scrub(ev){
   svg.parentNode.querySelector('.tip').innerHTML=q.tip;
 }
 
-const vdotOf=t=>vo2(5000/t)/pct(t);
 function progView(){
   CH={};chN=0;
-  const t=oggi(),w=Math.max(0,t.w);
+  const t=oggi(),w=Math.max(0,t.w), vsNow=vdotState(w+1);
   const S_=Object.fromEntries(Object.keys(EX).map(id=>[id,series(id,w)]));
   let sessions=0;Object.keys(store).forEach(k=>{if(/^done\.w\d+\./.test(k)&&store[k])sessions++});
   const ups=Object.values(S_).reduce((a,s)=>a+s.filter(x=>x.k==='kg'||x.k==='lv').length,0);
   const tr=Object.fromEntries(Object.keys(EX).map(id=>[id,trendOf(S_[id])]));
   const cnt=k=>Object.values(tr).filter(x=>x&&x.st===k).length;
 
-  // in alto: la forza stimata di tutti gli esercizi insieme
   const ov=overall(w);let hero;
   if(ov.length){
     const d=ov[ov.length-1].v/100-1,one=ov.length===1,anyT=Object.values(tr).some(Boolean);
@@ -754,15 +962,15 @@ function progView(){
       ${chart(ov,{hint:one?'Dalla prossima settimana la linea mostra di quanto sei cresciuto.':'Tocca o scorri il grafico per leggere ogni settimana.',base:100,fy:v=>pctTxt(v/100-1),label:'Forza stimata media per settimana',tip:q=>`<b>${pctTxt(q.v/100-1)}</b> · settimana del ${fmt(dataDi(q.p,0))} · ${q.n} esercizi`})}
       ${anyT?`<div class="chips">${['up','flat','down'].map(k=>`<span class="chip"><span class="st-${k}">${ST[k][0]}</span> ${cnt(k)} ${k==='up'?'in crescita':k==='flat'?(cnt(k)===1?'stabile':'stabili'):'in calo'}</span>`).join('')}</div>`:''}</div>`;
   }else hero=`<div class="hero"><small class="l">Forza stimata</small><p class="hs" style="margin-top:6px">Il grafico compare dopo la prima seduta di forza: da lì ogni settimana si confronta con l’inizio.</p></div>`;
-  const kpi=`<div class="kpis"><div class="kpi"><small>Sedute fatte</small><b>${sessions}</b></div><div class="kpi"><small>Passi avanti</small><b>${ups}</b></div><div class="kpi"><small>VDOT</small><b>${num(vdot().toFixed(1))}</b></div></div>`;
+  const kpi=`<div class="kpis"><div class="kpi"><small>Sedute fatte</small><b>${sessions}</b></div><div class="kpi"><small>Passi avanti</small><b>${ups}</b></div><div class="kpi"><small>VDOT</small><b>${num(vsNow.v.toFixed(1))}</b></div></div>`;
 
-  const upNow=Object.keys(EX).filter(id=>pxOf(w,id).kind==='up');
-  const hl=`<div class="sec">Questa settimana sali in</div><div class="list">${upNow.length?upNow.map(id=>{const e=EX[id],px=pxOf(w,id);
+  const upNow=Object.keys(EX).filter(id=>pxNorm(w,id).kind==='up');
+  const hl=`<div class="sec">Questa settimana sali in</div><div class="list">${upNow.length?upNow.map(id=>{const e=EX[id],px=pxNorm(w,id);
       return `<div class="row"><div class="rt"><b>${e.n}</b><small>${goalTxt(px)}${loadShort(e,px)?' · '+loadShort(e,px):''}${e.lv[px.lv]?' · '+e.lv[px.lv]:''}</small></div><span class="tag up">${esc(px.tag)}</span></div>`}).join('')
-    :'<div class="row"><div class="rt"><b>Nessun aumento per ora</b><small>Si lavora sulle ripetizioni: quando chiudi il range, qui compare l’esercizio che sale.</small></div></div>'}</div>`;
+    :'<div class="row"><div class="rt"><b>Nessun aumento di carico per ora</b><small>Si lavora sulle ripetizioni: quando chiudi il range, qui compare l’esercizio che sale.</small></div></div>'}</div>`;
 
   const row=id=>{
-    const e=EX[id],px=pxOf(w,id),pts=S_[id],T=tr[id];
+    const e=EX[id],px=pxNorm(w,id),pts=S_[id],T=tr[id];
     const now=`<b class="num">${goalTxt(px)}</b>${loadShort(e,px)?` · <span class="nw">${loadShort(e,px)}</span>`:''}${e.lv[px.lv]?' · '+e.lv[px.lv]:''}`;
     if(!pts.length)return `<details class="pex"><summary><div class="pt"><b>${e.n}</b><small>Ora: ${now}</small></div><span class="nd">—</span></summary><div class="pb"><p class="empty">Ancora nessun dato: il grafico compare dopo la prima seduta.</p></div></details>`;
     const tot=pts[pts.length-1].v/100-1;
@@ -777,27 +985,47 @@ function progView(){
   };
   const sec=S=>`<div class="sec"><i class="dot" style="background:var(--${S})"></i>${SESS[S].title} · ${SESS[S].sub.toLowerCase()}</div><div class="list">${idsOf(S).map(row).join('')}</div>`;
 
-  // corsa
-  const longs=[],qs=[],tests=[];
+  // corsa: passo ripetute, efficienza aerobica, VDOT
+  const qRows=[],qPaces=[],lRows=[],lEff=[],vPts=[];
   for(let p=0;p<=w;p++){
-    const m=parseDur(store[`w${p+1}.l.min`]);if(m)longs.push({p,v:m,km:pnum(store[`w${p+1}.l.km`])});
-    const n=pnum(store[`w${p+1}.q.n`]);if(n)qs.push({p,v:pnum(store[`w${p+1}.q.reps`])??0,n});
-    const tv=store[`w${p+1}.q.t5k`];if(parseT(tv))tests.push({p,v:vdotOf(parseT(tv)),s:tv});
+    const qb=`w${p+1}.q`, lb=`w${p+1}.l`;
+    const qType=store[qb+'.type'], qN=pnum(store[qb+'.n']), qReps=pnum(store[qb+'.reps']), qRpe=pnum(store[qb+'.rpe']), qPace=parsePace(store[qb+'.pace']), qT5=store[qb+'.t5k'];
+    if(qType||qN||parseT(qT5)){
+      if(parseT(qT5)){
+        const vd=Math.round(vdotOf(parseT(qT5))*10)/10;
+        vPts.push({p,v:vd,s:`Test 5 km: ${qT5}`});
+      }else{
+        const lab=qType==='T'?'Soglia 3×8′':qType==='I'?'VO2max 4×4′':`Rip. ${qN}×4′`;
+        qRows.push({p,lab,reps:qReps,n:qN||(qType==='T'?3:4),rpe:qRpe,pace:qPace});
+        if(qPace)qPaces.push({p,v:qPace,lab,rpe:qRpe});
+        const vp=vdotState(p+1).v;
+        if(!vPts.length||vPts[vPts.length-1].v!==vp)vPts.push({p,v:vp,s:`VDOT operativo (${lab})`});
+      }
+    }
+    const m=parseDur(store[lb+'.min']), km=pnum(store[lb+'.km']), fc=pnum(store[lb+'.fc']);
+    if(m){
+      const ef=efOf(m,km,fc);
+      lRows.push({p,m,km,fc,ef});
+      if(ef)lEff.push({p,v:Math.round(ef*100)/100,m,km,fc});
+    }
   }
-  if(parseT(store.t5k1)&&!tests.some(x=>x.p===0))tests.unshift({p:0,v:vdotOf(parseT(store.t5k1)),s:store.t5k1});
-  const rrow=(title,cur,pts,o,tbl)=>`<details class="pex"><summary><div class="pt"><b>${title}</b><small>${cur}</small></div>${pts.length?mini(pts):'<span class="nd">—</span>'}</summary><div class="pb">${pts.length?chart(pts,o):'<p class="empty">Ancora nessun dato.</p>'}${tbl}</div></details>`;
-  const run=`<div class="sec"><i class="dot" style="background:var(--run)"></i>Corsa</div><div class="list">
-    ${rrow('Lungo','Questa settimana: <b>'+lPlan(w).M+' min</b>',longs,{zero:false,pad:5,fy:v=>Math.round(v)+'′',label:'Durata del lungo',tip:q=>`<b>${fmtDur(q.v)}</b> · ${fmt(dataDi(q.p,3))}${q.km?` · ${num(q.km)} km · ${fmtDur(q.v/q.km)}/km`:''}`},
-      longs.length?`<table><tr><th>Data</th><th>Tempo</th><th>km</th><th>Passo</th></tr>${longs.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,3))}</td><td class="num">${fmtDur(q.v)}</td><td class="num">${q.km?num(q.km):'—'}</td><td class="num">${q.km?fmtDur(q.v/q.km):'—'}</td></tr>`).join('')}</table>`:'')}
-    ${rrow('Qualità','Questa settimana: <b>'+runTitle(w,'q')+'</b>',qs,{zero:true,fy:v=>Math.round(v)+'',label:'Ripetute al ritmo',tip:q=>`<b>${q.v} su ${q.n}</b> al ritmo · ${fmt(dataDi(q.p,0))}`},
-      qs.length?`<table><tr><th>Data</th><th>Al ritmo</th></tr>${qs.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,0))}</td><td class="num">${q.v} su ${q.n}</td></tr>`).join('')}</table>`:'')}
-    ${rrow('Test 5 km',store.t5k?'Ultimo: <b>'+esc(store.t5k)+'</b> · VDOT '+num(vdot().toFixed(1)):'Non ancora fatto',tests,{pad:1,fy:v=>num(Math.round(v*10)/10),label:'VDOT dai test sui 5 km',tip:q=>`<b>VDOT ${num(q.v.toFixed(1))}</b> · ${esc(q.s)} sui 5 km · ${fmt(dataDi(q.p,0))}`},
-      tests.length?`<table><tr><th>Data</th><th>Tempo</th></tr>${tests.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,0))}</td><td class="num">${esc(q.s)}</td></tr>`).join('')}</table>`:'')}</div>`;
+  if(parseT(store.t5k1)&&!vPts.some(x=>x.p===0))vPts.unshift({p:0,v:Math.round(vdotOf(parseT(store.t5k1))*10)/10,s:`Test 5 km: ${store.t5k1}`});
+  const rrow=(title,cur,pts,o,tbl)=>`<details class="pex"><summary><div class="pt"><b>${title}</b><small>${cur}</small></div>${pts.length?mini(pts,o&&o.inv):'<span class="nd">—</span>'}</summary><div class="pb">${pts.length?chart(pts,o):'<p class="empty">Registra passo e FC nelle prossime corse per vedere il grafico.</p>'}${tbl}</div></details>`;
+  const qpCur=qPlan(w), qSub=qpCur.test?'Prossima: <b>Test 5 km</b> · calibrazione VDOT':'Prossima: <b>'+runTitle(w,'q')+'</b> · target '+Z[qpCur.type==='T'?'T':'I'].p(vdotState(w).v)+'/km';
+  const run=`<div class="sec"><i class="dot" style="background:var(--run)"></i>Corsa · verso 10 km veloci</div><div class="list">
+    ${rrow('Qualità · passo ripetute',qSub,qPaces,
+      {inv:true,pad:10,fy:v=>fmtPace(v),label:'Passo medio ripetute (più in alto = più veloce)',tip:q=>`<b>${fmtPace(q.v)}/km</b> · ${q.lab}${q.rpe?' · RPE '+q.rpe:''} · ${fmt(dataDi(q.p,0))}`},
+      qRows.length?`<table><tr><th>Data</th><th>Seduta</th><th>Passo</th><th>RPE</th></tr>${qRows.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,0))}</td><td>${q.lab}${q.reps!=null?' ('+q.reps+'/'+q.n+')':''}</td><td class="num">${q.pace?fmtPace(q.pace):'—'}</td><td class="num">${q.rpe??'—'}</td></tr>`).join('')}</table>`:'')}
+    ${rrow('Base aerobica · efficienza','Giovedì: <b>'+runTitle(w,'l')+'</b>',lEff,
+      {pad:.05,fy:v=>num(v.toFixed(2)),label:'Efficienza aerobica (velocità m/min ÷ FC)',tip:q=>`<b>Eff. ${num(q.v)}</b> · ${fmtDur(q.m/q.km)}/km a ${q.fc} bpm · ${fmt(dataDi(q.p,3))}`},
+      lRows.length?`<table><tr><th>Data</th><th>Tempo</th><th>Passo</th><th>FC</th><th>Eff.</th></tr>${lRows.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,3))}</td><td class="num">${fmtDur(q.m)}</td><td class="num">${q.km?fmtDur(q.m/q.km):'—'}</td><td class="num">${q.fc??'—'}</td><td class="num">${q.ef?num(q.ef):'—'}</td></tr>`).join('')}</table>`:'')}
+    ${rrow('VDOT · passo stimato 10 km','Ora: <b>VDOT '+num(vsNow.v.toFixed(1))+'</b> · Soglia '+Z.T.p(vsNow.v)+'/km · target 45,3 (10 km a 4:30)',vPts,
+      {pad:1,fy:v=>num(Math.round(v*10)/10),label:'Evoluzione VDOT',tip:q=>`<b>VDOT ${num(q.v.toFixed(1))}</b> · ${esc(q.s)} · ${fmt(dataDi(q.p,0))}`},
+      vPts.length?`<table><tr><th>Data</th><th>VDOT</th><th>Origine</th></tr>${vPts.slice().reverse().map(q=>`<tr><td>${fmt(dataDi(q.p,0))}</td><td class="num">${num(q.v.toFixed(1))}</td><td>${esc(q.s)}</td></tr>`).join('')}</table>`:'')}</div>`;
 
-  const how=`<details class="note"><summary><b>Come si calcola la forza stimata</b></summary>
-    <p>Per ogni serie: <b>carico × (1 + ripetizioni ÷ 30)</b>, la formula di Epley per stimare il massimale; poi la media delle serie della settimana. Così una ripetizione in più o 5 kg in più fanno salire la linea. Dopo un aumento di carico le ripetizioni ripartono dal basso con margine: un piccolo calo quella settimana è normale.</p>
-    <p>La prima settimana vale 0%: ogni punto dice di quanto sei più forte da lì. Quando passi a una <b>variante più difficile</b> non si sa di quanto sei salito, quindi la linea resta piatta e riparte da lì. Le <b>settimane leggere</b> non contano.</p>
-    <p>Con lo zaino conta anche il corpo (${BW} kg): trazioni, chin-up e dip tutto il corpo, push-up il 64% del corpo più tutto lo zaino, che sta sopra le mani. Sopra le 10 ripetizioni il massimale stimato è impreciso: guarda la direzione, non il numero.</p></details>`;
+  const how=`<details class="note"><summary><b>Come si leggono i grafici</b></summary>
+    <p><b>Forza stimata:</b> per ogni serie <b>carico × (1 + ripetizioni ÷ 30)</b> (Epley), media delle serie della settimana. La prima settimana vale 0%. Con lo zaino conta anche il corpo (${BW} kg: 100% su trazioni, chin-up e dip; 64% su push-up, Wurm & Ebben 2010).</p>
+    <p><b>Efficienza aerobica (Corsa):</b> velocità (m/min) diviso FC media. Più sale, più vai veloce a parità di battiti: è il miglior indicatore del lavoro in Z2.</p></details>`;
   return `<header class="hd"><div class="eb">Dal tuo diario</div><h1>Progressi</h1></header>`+hero+kpi+hl+sec('A')+sec('C')+sec('B')+run+
     `<div style="height:16px"></div>`+how+`<p class="foot">Tocca un esercizio per il grafico; tocca o scorri il grafico per leggere ogni settimana.</p>`;
 }
@@ -808,64 +1036,54 @@ const g=(t,sub,body,open)=>`<details class="g" ${open?'open':''}><summary><span>
 const dot=v=>`<i class="dot" style="background:var(--${v})"></i>`;
 function guideView(){
   const last=store.lastExport?new Date(store.lastExport).toLocaleDateString('it-IT'):'mai';
-  return `<header class="hd"><div class="eb">Come funziona</div><h1>Guida</h1><p class="sub">Una scheda fissa: cinque giorni, due corse e tre sedute di forza, uguali ogni settimana. Cambiano solo gli obiettivi, che l’app calcola da quello che scrivi.</p></header>`+
-  g('Come sale la scheda','La regola che l’app applica da sola',`<p>Ogni esercizio ha un numero fisso di <b>serie</b> e un <b>range di ripetizioni</b>. Ti fermi quando ti restano 1–2 ripetizioni pulite, e dopo l’ultima serie segni il <b>margine</b>: quante ne avresti fatte ancora.</p>
+  const vs=vdotState(Math.max(0,oggi().w)+1);
+  return `<header class="hd"><div class="eb">Come funziona</div><h1>Guida</h1><p class="sub">Cinque giorni fissi, zero sovrapposizioni muscolari, trazioni 2×/settimana da fresco e corsa progettata per scendere sui 10 km.</p></header>`+
+  g('Come sale la scheda','Forza e corsa autoregolate dal diario',`<p><b>Forza:</b> ti fermi lasciando 1–2 ripetizioni pulite (RIR 1–2) e segni il margine dopo l’ultima serie.</p>
    <table><tr><th>Cosa è successo</th><th>La settimana dopo</th></tr>
-   <tr><td>Non hai chiuso il range in tutte le serie</td><td>Stesso carico, <b>+1 ripetizione</b> nelle serie rimaste indietro</td></tr>
-   <tr><td>Range chiuso, margine 0–1</td><td>Stesso carico: lo <b>confermi</b></td></tr>
-   <tr><td>Range chiuso con margine 2+, o confermato</td><td><b>Si sale</b>: +5 kg, una bottiglia, o la variante più difficile</td></tr>
-   <tr><td>Salto oltre il 10% del carico</td><td>Riparti dal <b>fondo</b> del range; sotto il 10%, dal centro</td></tr>
-   <tr><td>Due settimane senza progressi</td><td><b>Settimana leggera</b>: una serie in meno, stesso carico, 3 di margine</td></tr>
-   <tr><td>Due settimane sotto il range</td><td>Un passo indietro, poi si risale</td></tr></table>
-   <p style="margin-top:12px">Quando i manubri sono già a 25 kg si sale con la variante: discesa in 3 s, poi pausa, poi ripetizioni 1½. Con lo zaino, se vai molto oltre il range, l’app aggiunge più bottiglie insieme (stima: circa 1 ripetizione ogni 3% di carico).</p>
-   <p class="small muted">Cosa è evidenza e cosa è convenzione: lo trovi in «Le evidenze».</p>`,true)+
-  g('Ritmi e zone','Dal test dei 5 km, con le formule di Daniels',`<p>FC massima 190 (la più alta registrata), FC a riposo 43. ${store.vdot?`Ritmi calcolati dal tuo 5 km in <b>${esc(store.t5k)}</b> (VDOT ${num(store.vdot.toFixed(1))}).`:`Ritmi stimati (VDOT ${num(VDOT_PROVV)}) finché non registri un test.`}</p>
-   <div class="grid2" style="margin:0 0 14px;align-items:end"><label>Tempo sui 5 km<input class="f" id="t5k" placeholder="26:30" inputmode="decimal" value="${esc(store.t5k)}"></label><button class="btn sm" data-calc style="height:44px">Ricalcola</button></div>
-   ${Object.values(Z).map(z=>`<div class="zrow"><i style="background:${z.c}"></i><div class="zt"><span>${z.n}${z.z?' · '+z.z:''}</span><small>FC ${z.fc} · ${z.d}</small></div><b>${z.p()}<small>/km</small></b></div>`).join('')}
-   <p class="small muted" style="margin-top:12px">Nel lungo comanda la <b>FC</b>; nelle ripetute il <b>ritmo</b>, perché la FC arriva in ritardo. Da gennaio a ottobre la FC media delle tue corse era 160–170: sempre in soglia. Per questo il lungo è davvero facile e la corsa dura è una sola.</p>`)+
-  g('La settimana','Cosa si fa ogni giorno e come spostare le sedute',`<table>
+   <tr><td>Range non ancora chiuso</td><td>Stesso carico, <b>+2 rip totali</b> sui pesanti (+3 o +1/serie sugli alti), partendo dalle serie indietro</td></tr>
+   <tr><td>Range chiuso con margine 1+</td><td><b>Si sale subito</b>: +5 kg, +1,5 kg zaino, o variante più difficile</td></tr>
+   <tr><td>Range chiuso a cedimento (0)</td><td><b>Conferma</b> lo stesso carico cercando margine 1+, poi si sale</td></tr>
+   <tr><td>Salto &gt; 20% (lento avanti, curl)</td><td>Prima consolidi fino a 15 rip con <b>discesa in 3 s</b>, poi passi a +5 kg</td></tr>
+   <tr><td>Due settimane senza progressi</td><td><b>Settimana leggera</b>: −1 serie, stesso carico, margine 3</td></tr></table>
+   <p style="margin-top:12px"><b>Corsa qualità (lunedì):</b> alterna <b>Soglia 3×8′</b> e <b>VO2max 4×4′</b> a numero di serie fisso. Se chiudi al ritmo (o più veloce) con <b>RPE ≤ 7</b>, l’app alza i ritmi (+0,8/+1,5 VDOT). Con <b>RPE 8–9</b> confermi; dopo 2 sedute tirate o non chiuse li ammorbidisce leggermente.</p>`,true)+
+  g('Ritmi e zone','Formule di Daniels + autoregolazione RPE',`<p>FC max 190, riposo 43. VDOT operativo: <b>${num(vs.v.toFixed(1))}</b> (${vs.src==='test'&&vs.t5k?`da 5 km in ${esc(vs.t5k)}${vs.autoGain?` + ${num(vs.autoGain)} da passo/RPE`:''}`:'stima iniziale finché non registri un test o passi ripetute'}). Target 10 km a 4:30/km = VDOT 45,3.</p>
+   <div class="grid2" style="margin:0 0 14px;align-items:end"><label>Tempo sui 5 km<input class="f" id="t5k" placeholder="24:30" inputmode="decimal" value="${esc(store.t5k)}"></label><button class="btn sm" data-calc style="height:44px">Ricalcola</button></div>
+   ${Object.values(Z).map(z=>`<div class="zrow"><i style="background:${z.c}"></i><div class="zt"><span>${z.n}${z.z?' · '+z.z:''}</span><small>FC ${z.fc} · ${z.d}</small></div><b>${z.p(vs.v)}<small>/km</small></b></div>`).join('')}
+   <p class="small muted" style="margin-top:12px">Giovedì comanda la <b>FC</b> nella parte facile (≤150 bpm); lunedì comanda il <b>ritmo</b>, controllato con l’RPE.</p>`)+
+  g('La settimana','Zero sovrapposizioni · 1 solo cambio dischi',`<table>
     <tr><th>Giorno</th><th>Seduta</th></tr>
-    <tr><td>Lun</td><td>${dot('run')}<b>Qualità</b> · ripetute da 4 min</td></tr>
-    <tr><td>Mar</td><td>${dot('A')}<b>Forza A</b> · gambe e tirate</td></tr>
-    <tr><td>Mer</td><td>${dot('C')}<b>Forza C</b> · parte alta, corta</td></tr>
-    <tr><td>Gio</td><td>${dot('run')}<b>Lungo facile</b></td></tr>
+    <tr><td>Lun</td><td>${dot('run')}<b>Qualità</b> · alterna Soglia 3×8′ e VO2max 4×4′</td></tr>
+    <tr><td>Mar</td><td>${dot('A')}<b>Forza A</b> · spinta, gambe e core (0 cambi dischi)</td></tr>
+    <tr><td>Mer</td><td>${dot('C')}<b>Forza C</b> · tirata pesante da fresco e spalle (0 cambi dischi)</td></tr>
+    <tr><td>Gio</td><td>${dot('run')}<b>Base aerobica</b> · 50–60′ Z2 + allunghi / finale Medio</td></tr>
     <tr><td>Ven</td><td class="muted">Riposo</td></tr>
-    <tr><td>Sab</td><td>${dot('B')}<b>Forza B</b> · spinta, spalle e braccia</td></tr>
+    <tr><td>Sab</td><td>${dot('B')}<b>Forza B</b> · parte alta completa + 2ª trazioni (1 cambio dischi)</td></tr>
     <tr><td>Dom</td><td class="muted">Riposo</td></tr></table>
-   <p style="margin-top:12px">La domenica è sempre libera, e mai due sedute nello stesso giorno. Gli altri giorni si spostano rispettando due vincoli: <b>mai Forza A il giorno prima della qualità</b> e <b>qualità e lungo non in giorni consecutivi</b>. In ordine di importanza: qualità, lungo, Forza A, Forza B, Forza C.</p>`)+
+   <p style="margin-top:12px">Martedì non tocca dorso né bicipiti, così mercoledì arrivi fresco alle trazioni zavorrate; sabato fai la seconda seduta di trazioni a 72 ore di distanza. Domenica sempre libera.</p>`)+
   g('Attrezzatura e dischi','Come si allena con quello che hai',`<ul>
-    <li><b>Manubri.</b> Martedì restano a 25 + 25 tutta la seduta. Sabato si parte a 25, poi un solo cambio: i dischi si tolgono per il lento avanti e quelli che servono vanno sul bilanciere. A fine seduta si rimontano a 25. I dischi da 2,5 kg vanno uno per lato, quindi il salto minimo è <b>5 kg per manubrio</b>.</li>
-    <li><b>Bilanciere.</b> 16 kg, dischi aggiungibili: il salto minimo è 5 kg (2,5 per lato).</li>
-    <li><b>Zaino.</b> 8,5 kg vuoto, più bottiglie da 1,5 L. Ogni esercizio con lo zaino ha il suo carico: si cambia aggiungendo o togliendo bottiglie, non dischi.</li>
-    <li><b>Coppia da 3 kg.</b> Alzate laterali e posteriori, vicino al cedimento.</li>
-    <li><b>Rotella e sbarra, parallele, panca.</b> La rotella sostituisce il rollout con il bilanciere.</li>
-    <li><b>Bici.</b> 5 min all’inizio delle sedute di forza. Sostituisce il lungo se hai un fastidio da impatto: stessa durata, stessa FC.</li></ul>`)+
+    <li><b>Manubri.</b> Martedì e mercoledì restano a 25 + 25 tutta la seduta. Sabato si parte a 25 (panca + rematore), poi <b>un solo cambio</b> a metà per il lento avanti e (quando serve) sul bilanciere per il curl. A fine seduta si rimontano a 25.</li>
+    <li><b>Bilanciere.</b> 16 kg + dischi da 2,5/5 kg (salto minimo 5 kg). Usato per il curl; se in futuro vorrai superare i 50 kg sullo stacco rumeno, arriva fino a 66 kg.</li>
+    <li><b>Zaino.</b> 8,5 kg base + bottiglie da 1,5 L (fino a ~19 kg). Oltre il tetto dello zaino si progredisce con discesa lenta e fermi.</li>
+    <li><b>Coppia da 3 kg.</b> Alzate laterali e posteriori vicino al cedimento.</li>
+    <li><b>Bici.</b> 3–5 min di riscaldamento. Sostituisce la corsa in caso di fastidio da impatto: stessa durata, stessa FC.</li></ul>`)+
   g('Regole che valgono sempre','Blocchi, giornate no, dolore, sonno',`<ul>
-    <li><b>I blocchi.</b> Gli esercizi sono in blocchi da due. In un blocco alterni: 1 serie del primo, recupero, 1 serie del secondo, recupero, e ripeti finché finisci le serie. Poi passi al blocco dopo. Quando spunti una serie parte il timer e ti dice cosa tocca. Se spunti senza scrivere, l’app registra l’obiettivo.</li>
-    <li><b>Giornata no.</b> Se sei malato o hai dormito pochissimo, salta la seduta: si riparte dalla successiva, e l’app ripropone lo stesso obiettivo.</li>
-    <li><b>Dolore.</b> Un fastidio che resta uguale o cala correndo si monitora. Uno che <b>peggiora correndo</b> ferma la corsa: per 3–5 giorni la bici, con stessa durata e stessa FC.</li>
-    <li><b>Sonno e proteine.</b> Sotto le 7 ore calano forza, resistenza e recupero: a ottobre eri a 6,4. Proteine: almeno 1,6 g/kg al giorno (circa 110 g); i tuoi 140 g sono dentro il margine utile.</li></ul>`)+
-  g('Le evidenze','Cosa è dimostrato e cosa è convenzione',`<ul>
-    <li><b>Salire con le ripetizioni o con i kg dà risultati simili</b>: in 8 settimane, differenze di forza e massa trascurabili. <a href="https://doi.org/10.7717/peerj.14142">Plotkin et al., PeerJ 2022</a></li>
-    <li><b>La soglia per salire</b> (1–2 ripetizioni oltre il range per due sedute, poi +2–10%) è un consenso di esperti, non un esperimento. <a href="https://doi.org/10.1249/MSS.0b013e3181915670">ACSM, MSSE 2009</a>. La posizione ACSM 2026 non fissa percentuali: chiede progressione per chi vuole continuare a migliorare. <a href="https://doi.org/10.1249/MSS.0000000000003897">ACSM, MSSE 2026</a></li>
-    <li><b>Il margine sbaglia di circa 1 ripetizione</b>: si crede di essere più vicini al cedimento di quanto si è, e sopra le 12 ripetizioni l’errore cresce. Per questo con margine 2+ si sale subito, con 0–1 si conferma. <a href="https://doi.org/10.1007/s40279-021-01559-x">Halperin et al., Sports Medicine 2022</a></li>
-    <li><b>Regolare il carico sul margine</b> funziona almeno quanto le percentuali fisse. <a href="https://doi.org/10.3389/fphys.2018.00247">Helms et al., Frontiers in Physiology 2018</a>; <a href="https://doi.org/10.1186/s40798-021-00404-9">Hickmott et al., Sports Medicine Open 2022</a></li>
-    <li><b>Il cedimento non serve</b>, ma avvicinarsi aiuta la crescita muscolare più della forza. <a href="https://doi.org/10.1007/s40279-022-01784-y">Refalo et al., Sports Medicine 2023</a>; <a href="https://doi.org/10.1007/s40279-024-02069-2">Robinson et al., Sports Medicine 2024</a></li>
-    <li><b>Carichi leggeri, stessa crescita</b> da circa il 30% del massimale in su, se vicino al cedimento; la forza massima preferisce i carichi pesanti. Da qui i 25 kg con varianti più dure. <a href="https://doi.org/10.1249/MSS.0000000000002585">Lopez et al., MSSE 2021</a>; <a href="https://doi.org/10.3390/sports9020032">Schoenfeld et al., Sports 2021</a></li>
-    <li><b>Discesa lenta e pausa</b>: crescita simile con ripetizioni da 0,5 a 8 s; oltre i 10 s rende meno. <a href="https://doi.org/10.1007/s40279-015-0304-0">Schoenfeld et al., Sports Medicine 2015</a></li>
-    <li><b>Varianti a corpo libero</b> più difficili fanno crescere la forza come i pesi. <a href="https://doi.org/10.1519/JSC.0000000000000589">Calatayud et al., JSCR 2015</a>; <a href="https://doi.org/10.1519/JSC.0000000000002345">Kotarsky et al., JSCR 2018</a></li>
-    <li><b>Volume</b>: circa 10 serie a settimana per muscolo, con rendimenti decrescenti, prima per la forza. <a href="https://doi.org/10.1007/s40279-025-02344-w">Pelland et al., Sports Medicine 2026</a></li>
-    <li><b>Settimana leggera, non stop</b>: una settimana di stop completo non aiuta e può costare un po’ di forza; gli esperti consigliano di ridurre serie e vicinanza al cedimento, a calendario o su segnale. <a href="https://doi.org/10.7717/peerj.16777">Coleman et al., PeerJ 2024</a>; <a href="https://doi.org/10.1186/s40798-023-00633-0">Bell et al., Sports Medicine Open 2023</a></li>
-    <li><b>Più bottiglie insieme</b>: la stima «1 ripetizione ogni 3% di carico» è una nostra deduzione dalle tabelle ripetizioni–carico. <a href="https://doi.org/10.1007/s40279-023-01937-7">Nuzzo et al., Sports Medicine 2024</a></li>
-    <li><b>Il lungo</b>: il rischio di infortunio sale quando un’uscita supera di oltre il 10% la più lunga degli ultimi 30 giorni; la «regola del 10% a settimana» invece non protegge. <a href="https://doi.org/10.1136/bjsports-2024-109380">Frandsen et al., BJSM 2025</a>; <a href="https://doi.org/10.1177/0363546507307505">Buist et al., AJSM 2008</a></li>
-    <li><b>Le ripetute</b>: 4 × 4 min alla massima intensità sostenibile alzano il VO2max più della corsa continua (Helgerud et al., MSSE 2007). Aggiungere una ripetuta alla volta è <b>solo convenzione</b>: non ci sono studi che confrontino i modi di farle crescere.</li>
-    <li><b>Senza salti</b>: pliometria e forza pesante migliorano l’economia di corsa; qui non ci sono per tua scelta. <a href="https://repositorio.unab.cl/handle/ria/62074">Llanos-Lagos et al., Sports Medicine 2024</a></li>
-    <li><b>Forza e corsa insieme</b> non frenano crescita muscolare né forza massima. <a href="https://researchonline.jcu.edu.au/71546/1/Schumann2021_Article_CompatibilityOfConcurrentAerob.pdf">Schumann et al., Sports Medicine 2022</a>. <b>Esercizi alternati in blocchi</b>: sedute più brevi, stessi risultati. <a href="https://eprints.leedsbeckett.ac.uk/id/eprint/11908">Zhang et al., Sports Medicine 2025</a>. <b>Recuperi</b> oltre 60 s un po’ meglio, oltre 90 s non cambia. <a href="https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/abstract">Singer et al., Frontiers 2024</a></li>
-    <li><b>Forza stimata</b> (Progressi): formula di Epley, carico × (1 + ripetizioni ÷ 30), nata da una tabella di allenamento del 1985 e non da uno studio. Le stime del massimale sono affidabili fino a circa 10 ripetizioni: oltre, conta la direzione, non il numero. <a href="https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf">Reynolds et al., JSCR 2006</a>. Nel push-up le mani reggono circa il 64% del peso corporeo. <a href="https://ojs.ub.uni-konstanz.de/cpa/article/view/4457">Wurm, Ebben et al., ISBS 2010</a>. Che lo zaino sulle spalle pesi quasi tutto sulle mani è una nostra stima.</li>
-    <li><b>Ritmi</b>: formule VDOT di Jack Daniels. <b>Proteine</b>: Morton et al., BJSM 2018. <b>Sonno</b>: Craven et al., Sports Medicine 2022.</li></ul>`)+
+    <li><b>Blocchi alternati.</b> 1 serie del primo esercizio, recupero, 1 serie del secondo, recupero. Quando spunti una serie parte il timer e ti dice cosa tocca.</li>
+    <li><b>Giornata no.</b> Se hai dormito poco o sei sotto esami, attiva lo switch <b>Giornata no (−1 serie)</b> in cima alla seduta di forza: riduci il volume mantenendo lo stimolo.</li>
+    <li><b>Dolore.</b> Un fastidio che peggiora correndo ferma la corsa: 3–5 giorni di bici a pari durata e FC.</li>
+    <li><b>Sonno e proteine.</b> Sotto le 7 ore calano forza, resistenza e recupero. Proteine: ≥1,6 g/kg (~110 g); i tuoi ~140 g sono ottimi.</li></ul>`)+
+  g('Le evidenze','Fonti primarie verificate',`<ul>
+    <li><b>Soglia (3×8′) + VO2max (4×4′) alternati:</b> accumulare lavoro controllato attorno al 90% FCmax (4×8′) dà adattamenti su VO2max e soglia pari o superiori al 4×4′ al 94% con meno stress (su ciclisti allenati: <a href="https://doi.org/10.1111/j.1600-0838.2011.01351.x">Seiler et al., SJMSS 2013</a>); il 4×4′ resta il protocollo di riferimento per il VO2max nella corsa (<a href="https://doi.org/10.1249/mss.0b013e3180304570">Helgerud et al., MSSE 2007</a>). Nei mezzofondisti e 10 km, il lavoro controllato in soglia integrato a volume facile è il perno della distribuzione piramidale/polarizzata (<a href="https://doi.org/10.3390/ijerph20053782">Casado et al., IJERPH 2023</a>).</li>
+    <li><b>Autoregolazione corsa con RPE:</b> lo sforzo percepito correla strettamente con lattato e FC attraverso le zone (<a href="https://doi.org/10.1007/s00421-012-2421-x">Scherr et al., EJAP 2013</a>) e permette di calibrare l’intensità degli intervalli senza test invasivi (<a href="https://doi.org/10.1123/ijspp.2016-0464">Seiler &amp; Sylta, IJSPP 2017</a>).</li>
+    <li><b>Allunghi ed economia di corsa:</b> brevi allunghi veloci e forza migliorano l’economia di corsa anche senza pliometria/salti (<a href="https://doi.org/10.1007/s40279-014-0246-y">Barnes &amp; Kilding, Sports Medicine 2015</a>; <a href="https://repositorio.unab.cl/handle/ria/62074">Llanos-Lagos et al., Sports Medicine 2024</a>).</li>
+    <li><b>Tetto km sicurezza corsa:</b> il rischio di infortunio sale quando una singola uscita supera di oltre il 10% la più lunga degli ultimi 30 giorni (<a href="https://doi.org/10.1136/bjsports-2024-109380">Frandsen et al., BJSM 2025</a>; <a href="https://doi.org/10.1177/0363546507307505">Buist et al., AJSM 2008</a>).</li>
+    <li><b>Frequenza, separazione e trazioni:</b> distribuire il volume su ≥2 sedute/settimana separate favorisce forza e qualità delle serie (<a href="https://doi.org/10.1007/s40279-018-0872-x">Grgic et al., Sports Medicine 2018</a>; <a href="https://doi.org/10.1080/02640414.2018.1555906">Schoenfeld et al., JSS 2019</a>). Trazioni prone e chin-up attivano il gran dorsale in modo analogo, con maggior reclutamento del bicipite nei chin-up (<a href="https://doi.org/10.1519/JSC.0b013e3181f1598c">Youdas et al., JSCR 2010</a>).</li>
+    <li><b>Progressione forza, RIR e margine:</b> salire di ripetizioni o di carico dà risultati simili (<a href="https://doi.org/10.7717/peerj.14142">Plotkin et al., PeerJ 2022</a>). L’autoregolazione su RIR eguaglia le percentuali fisse (<a href="https://doi.org/10.3389/fphys.2018.00247">Helms et al., Frontiers 2018</a>; <a href="https://doi.org/10.1186/s40798-021-00404-9">Hickmott et al., Sports Med Open 2022</a>). RIR 1–2 ottimizza forza e ipertrofia evitando il cedimento sistematico (<a href="https://doi.org/10.1007/s40279-022-01784-y">Refalo et al., Sports Medicine 2023</a>; <a href="https://doi.org/10.1007/s40279-024-02069-2">Robinson et al., Sports Medicine 2024</a>; errore di stima ~1 rip: <a href="https://doi.org/10.1007/s40279-021-01559-x">Halperin et al., Sports Medicine 2022</a>).</li>
+    <li><b>Carichi, tempo, volume e scarico:</b> crescita comparabile dal ~30% 1RM se vicino al cedimento (<a href="https://doi.org/10.1249/MSS.0000000000002585">Lopez et al., MSSE 2021</a>; <a href="https://doi.org/10.3390/sports9020032">Schoenfeld et al., Sports 2021</a>); ripetizioni fino a 8 s efficaci (<a href="https://doi.org/10.1007/s40279-015-0304-0">Schoenfeld et al., Sports Medicine 2015</a>); ~10 serie/settimana per muscolo (<a href="https://doi.org/10.1007/s40279-025-02344-w">Pelland et al., Sports Medicine 2026</a>); deload su segnale riducendo serie/RIR (<a href="https://doi.org/10.7717/peerj.16777">Coleman et al., PeerJ 2024</a>; <a href="https://doi.org/10.1186/s40798-023-00633-0">Bell et al., Sports Med Open 2023</a>); tabelle carico-ripetizioni (<a href="https://doi.org/10.1007/s40279-023-01937-7">Nuzzo et al., Sports Medicine 2024</a>).</li>
+    <li><b>Concorrenza, blocchi alternati e recuperi:</b> forza + corsa compatibili (<a href="https://researchonline.jcu.edu.au/71546/1/Schumann2021_Article_CompatibilityOfConcurrentAerob.pdf">Schumann et al., Sports Medicine 2022</a>); esercizi alternati in blocchi dimezzano i tempi a pari risultati (<a href="https://eprints.leedsbeckett.ac.uk/id/eprint/11908">Zhang et al., Sports Medicine 2025</a>); recuperi 60–90 s (<a href="https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/abstract">Singer et al., Frontiers 2024</a>).</li>
+    <li><b>Ritmi, stime, proteine e sonno:</b> VDOT di Jack Daniels · Epley (<a href="https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf">Reynolds et al., JSCR 2006</a>) · Push-up 64% BW (<a href="https://ojs.ub.uni-konstanz.de/cpa/article/view/4457">Wurm &amp; Ebben, ISBS 2010</a>) · Proteine (Morton et al., BJSM 2018) · Sonno (Craven et al., Sports Medicine 2022).</li></ul>`)+
   g('Il diario','Ultima copia: '+last,`<p>Quello che scrivi è salvato solo in questo browser, su questo dispositivo: non va su internet. Esporta ogni tanto una copia; con «Importa» la porti su un altro dispositivo.</p>
    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn sm" data-exp>Esporta il diario</button><label class="btn sm ghost" style="background:var(--fill)">Importa un diario<input type="file" data-imp accept="application/json" hidden></label></div>`)+
-  `<p class="foot">Scheda costruita sui dati di Forma e sui tuoi carichi. Non sostituisce un parere medico.</p>`;
+  `<p class="foot">Scheda costruita sui tuoi carichi, vincoli e obiettivi. Non sostituisce un parere medico.</p>`;
 }
 
 // ---------- disegno ----------
@@ -908,7 +1126,6 @@ function tick(){
 }
 $('#tplus').onclick=()=>{T.end+=15000;tick()};
 $('#tstop').onclick=stopRest;
-// dopo una serie: l'altro esercizio della coppia, poi lo stesso, poi il primo ancora da finire
 function nextUp(w,S,id){
   const grp=SESS[S].groups.find(x=>Array.isArray(x)&&x.includes(id));
   const open=x=>{const n=pxOf(w,x).sets;for(let i=1;i<=n;i++)if(!store[sk(w,S,x,i)+'.ok'])return i;return 0};
@@ -935,7 +1152,7 @@ function setField(k,v){store[k]=v;const f=document.querySelector(`input[data-k="
 
 // ---------- eventi ----------
 document.addEventListener('click',ev=>{
-  const el=ev.target.closest('[data-tab],[data-w],[data-day],[data-back],[data-ok],[data-rir],[data-qr],[data-done],[data-calc],[data-exp]');
+  const el=ev.target.closest('[data-tab],[data-w],[data-day],[data-back],[data-ok],[data-rir],[data-qr],[data-qrpe],[data-qtest],[data-low],[data-done],[data-calc],[data-exp]');
   if(!el)return;
   const ds=el.dataset;
   if(ds.tab){go(ds.tab);return}
@@ -943,9 +1160,12 @@ document.addEventListener('click',ev=>{
   if(ds.day){const [w,d]=ds.day.split('|').map(Number);S.tab='sett';S.w=w;S.day=[w,d];render(false);return}
   if(ds.back!==undefined){S.day=null;render(false);return}
   if(ds.exp!==undefined){exportDiary();return}
-  if(ds.calc!==undefined){const v=$('#t5k').value;if(setVdotFrom(v)){render(true);toast(`Ritmi aggiornati · VDOT ${num(store.vdot.toFixed(1))}`)}else toast('Scrivi il tempo come 26:30');return}
+  if(ds.calc!==undefined){const v=$('#t5k').value;if(setVdotFrom(v,true)){render(true);toast(`Ritmi aggiornati · VDOT ${num(vdotNow().toFixed(1))}`)}else toast('Scrivi il tempo come 24:30');return}
+  if(ds.low){const [w,Sx]=ds.low.split('|'),k=lowKey(+w,Sx);if(store[k])delete store[k];else store[k]=1;save();render(true);toast(store[k]?'Modalità leggera: −1 serie':'Volume normale ripristinato');return}
+  if(ds.qtest!==undefined){const w=+ds.qtest,b=`w${w+1}.q`;if(store[b+'.test'])delete store[b+'.test'];else{store[b+'.test']=1;delete store[b+'.type'];delete store[b+'.n']}save();render(true);return}
   if(ds.rir){const [w,Sx,id,v]=ds.rir.split('|'),k=ek(+w,Sx,id)+'.rir';if(store[k]===v)delete store[k];else store[k]=v;save();render(true);return}
   if(ds.qr){const [w,v]=ds.qr.split('|'),k=`w${+w+1}.q.reps`;if(store[k]===v)delete store[k];else store[k]=v;snapRun(+w,'q');save();render(true);return}
+  if(ds.qrpe){const [w,v]=ds.qrpe.split('|'),k=`w${+w+1}.q.rpe`;if(store[k]===v)delete store[k];else store[k]=v;snapRun(+w,'q');save();render(true);return}
   if(ds.done){const [ws,k]=ds.done.split('|'),w=+ws,key=doneKey(w,k);
     if(store[key])delete store[key];else{store[key]=new Date().toISOString();if(!SESS[k])snapRun(w,k);toast('Seduta fatta')}
     save();render(true);return}
@@ -954,7 +1174,6 @@ document.addEventListener('click',ev=>{
     if(on){
       const px=pxOf(w,id),eb=ek(w,Sx,id);
       store[b+'.ok']=1;
-      // spunta senza scrivere = obiettivo fatto; il peso è quello della serie prima o quello proposto
       if(String(store[b+'.r']??'').trim()==='')setField(b+'.r',String(px.reps[i-1]??px.reps[px.reps.length-1]));
       if(hasKg(e)&&kgOf(store[b+'.kg'])===null){const pk=i>1?kgOf(store[sk(w,Sx,id,i-1)+'.kg']):null;setField(b+'.kg',num(pk??px.kg))}
       if(store[eb+'.lv']==null)store[eb+'.lv']=String(px.lv);
@@ -975,8 +1194,14 @@ document.addEventListener('input',ev=>{const i=ev.target,k=i.dataset&&i.dataset.
   save()});
 document.addEventListener('change',ev=>{
   const i=ev.target,ds=i.dataset||{};
-  if(ds.time!==undefined&&ds.k){const d=parseDur(i.value);if(d!==null){i.value=fmtDur(d);store[ds.k]=i.value;save()}else if(i.value.trim())toast('Scrivi il tempo come 61:05 o 6105')}
-  if(ds.k&&/\.q\.t5k$/.test(ds.k)){if(setVdotFrom(i.value)){toast(`Ritmi aggiornati dal test · VDOT ${num(store.vdot.toFixed(1))}`);render(true)}return}
+  if(ds.time!==undefined&&ds.k){const d=parseDur(i.value);if(d!==null){i.value=fmtDur(d);store[ds.k]=i.value;save()}else if(i.value.trim())toast('Scrivi il tempo come 55:05 o 5505')}
+  if(ds.paceIn!==undefined&&ds.k){
+    const sec=parsePace(i.value);
+    if(sec!==null){i.value=fmtPace(sec);store[ds.k]=i.value;const m=ds.k.match(/^w(\d+)\.q\./);if(m)snapRun(+m[1]-1,'q');save();render(true);return}
+    else if(i.value.trim())toast('Scrivi il passo come 4:55 o 455');
+  }
+  if(ds.k&&/\.q\.t5k$/.test(ds.k)){const m=ds.k.match(/^w(\d+)\.q\./);if(setVdotFrom(i.value,false,m?+m[1]-1:null)){toast(`Ritmi aggiornati dal test · VDOT ${num(vdotNow().toFixed(1))}`);render(true)}return}
+  if(ds.k&&/^w(\d+)\.l\./.test(ds.k)){render(true);return}
   if(ds.k&&/\.r$|\.kg$/.test(ds.k)&&S.tab!=='prog'){const m=ds.k.match(/^w(\d+)\.([ABC])\./);if(m&&isDone(+m[1]-1,m[2]))render(true);return}
   if(ds.imp!==undefined){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(!o||typeof o!=='object')throw 0;store=o;save();render(true);toast('Diario importato')}catch(x){toast('File non valido')}})}
 });
